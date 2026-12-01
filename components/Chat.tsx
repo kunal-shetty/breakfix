@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as cherryBlossoms from "pixelfx/fx/weather/cherry-blossoms";
 import * as shootingStars from "pixelfx/fx/weather/shooting-stars";
 import type { AskResult, AskTurn, ExtractResult, FixResult } from "@/lib/types";
@@ -16,12 +16,14 @@ import {
   type Session,
   type SessionDocument,
 } from "@/lib/sessions";
+import { indexDocument, locate, pageAt, splitPages, type Span } from "@/lib/locate";
 import AnswerView from "./AnswerView";
 import CodeBlock from "./CodeBlock";
 import Composer from "./Composer";
 import DocComposer from "./DocComposer";
 import FixResultView from "./FixResultView";
 import DocketMark from "./DocketMark";
+import DocViewer from "./DocViewer";
 import PixelFx from "./PixelFx";
 import Sidebar from "./Sidebar";
 import { BugIcon, DownloadIcon, FileTextIcon, LoopIcon, MoonIcon, SearchIcon, SidebarIcon, SunIcon, ZapIcon } from "./icons";
@@ -117,6 +119,12 @@ export default function Chat() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
 
+  // document viewer
+  const [showDoc, setShowDoc] = useState(true);
+  const [viewAnswerId, setViewAnswerId] = useState<string | null>(null);
+  const [focus, setFocus] = useState<(Span & { key: number }) | null>(null);
+  const jumpSeq = useRef(0); // makes every jump a new focus, even to the same passage
+
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -134,6 +142,11 @@ export default function Chat() {
           : "dark",
     );
     if (window.innerWidth < 768) setSidebarOpen(false);
+    // On small screens the document opens as an overlay, so start with it closed.
+    if (window.innerWidth < 1024) setShowDoc(false);
+    // Deep links from the landing page: /chat?mode=doc or /chat?mode=fix
+    const linked = new URLSearchParams(window.location.search).get("mode");
+    if (linked === "doc" || linked === "fix") setNewMode(linked);
   }, []);
 
   useEffect(() => {
@@ -143,9 +156,52 @@ export default function Chat() {
 
   const active = sessions.find((s) => s.id === activeId) ?? null;
   const mode: Mode = active ? modeOf(active) : newMode;
-  const messages = active?.messages ?? [];
+  const messages = useMemo(() => active?.messages ?? [], [active]);
   const loading = loadingId !== null && loadingId === activeId;
   const document = active ? (active.document ?? null) : pendingDoc;
+
+  // Where each answer's quotes live in the document, for the viewer.
+  const docText = mode === "doc" ? (document?.text ?? "") : "";
+  const docIndex = useMemo(() => indexDocument(docText), [docText]);
+  const pages = useMemo(() => splitPages(docText), [docText]);
+  const sourcesById = useMemo(() => {
+    const out = new Map<string, (Span & { page: number | null })[]>();
+    for (const m of messages) {
+      if (m.role !== "answer" || !m.result.answerable) continue;
+      out.set(
+        m.id,
+        m.result.quotes.map((q) => {
+          const span = locate(docIndex, q.text);
+          return span ? { ...span, page: pageAt(pages, span.start) } : null;
+        }).filter((x): x is Span & { page: number | null } => x !== null),
+      );
+    }
+    return out;
+  }, [messages, docIndex, pages]);
+  const lastAnswerId = [...messages].reverse().find((m) => m.role === "answer")?.id ?? null;
+
+  // When a new answer arrives (or a chat is opened), show where its first quote came from.
+  useEffect(() => {
+    if (!lastAnswerId) return;
+    const first = sourcesById.get(lastAnswerId)?.[0];
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- follows the newest answer
+    setViewAnswerId(lastAnswerId);
+    if (first) setFocus({ start: first.start, end: first.end, key: ++jumpSeq.current });
+    // sourcesById changes with every message; only a new answer should move the viewer
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastAnswerId]);
+
+  function jumpTo(answerId: string, quoteIndex: number) {
+    const m = messages.find((x) => x.id === answerId);
+    if (!m || m.role !== "answer") return;
+    const span = locate(docIndex, m.result.quotes[quoteIndex].text);
+    if (!span) return;
+    setViewAnswerId(answerId);
+    setShowDoc(true);
+    setFocus({ ...span, key: ++jumpSeq.current });
+  }
+
+  const viewerOpen = mode === "doc" && !!document && showDoc;
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -362,6 +418,16 @@ export default function Chat() {
           </div>
 
           <div className="ml-auto flex items-center gap-1.5">
+            {mode === "doc" && document && (
+              <button
+                onClick={() => setShowDoc((v) => !v)}
+                aria-pressed={showDoc}
+                title={showDoc ? "Hide document" : "Show document"}
+                className="chip flex items-center gap-1.5"
+              >
+                <FileTextIcon width={13} height={13} /> <span className="hidden sm:inline">document</span>
+              </button>
+            )}
             <button
               onClick={toggleTheme}
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
@@ -389,6 +455,20 @@ export default function Chat() {
           </p>
         )}
 
+        <div className="flex min-h-0 flex-1">
+        {viewerOpen && document && (
+          <div className="fixed inset-0 z-40 lg:static lg:z-auto lg:w-[46%] lg:max-w-[760px] lg:shrink-0 lg:border-r lg:border-line">
+            <DocViewer
+              name={document.name}
+              text={document.text}
+              pages={pages}
+              highlights={(viewAnswerId && sourcesById.get(viewAnswerId)) || []}
+              focus={focus}
+              onClose={() => setShowDoc(false)}
+            />
+          </div>
+        )}
+        <div className="relative flex min-w-0 flex-1 flex-col">
         {messages.length === 0 ? (
           /* Hero */
           <div className="relative flex flex-1 flex-col items-center overflow-y-auto px-4 pb-8 sm:px-6">
@@ -512,7 +592,18 @@ export default function Chat() {
                     <div key={m.id} className="step-in flex gap-3">
                       <DocketMark scale={2} className="shrink-0" />
                       <div className="min-w-0 flex-1">
-                        {m.role === "assistant" ? <FixResultView result={m.result} /> : <AnswerView result={m.result} />}
+                        {m.role === "assistant" ? (
+                          <FixResultView result={m.result} />
+                        ) : (
+                          <AnswerView
+                            result={m.result}
+                            sources={m.result.quotes.map((q) => {
+                              const span = locate(docIndex, q.text);
+                              return span ? { page: pageAt(pages, span.start) } : null;
+                            })}
+                            onJump={(i) => jumpTo(m.id, i)}
+                          />
+                        )}
                       </div>
                     </div>
                   );
@@ -534,6 +625,8 @@ export default function Chat() {
             </div>
           </>
         )}
+        </div>
+        </div>
       </main>
     </div>
   );
