@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated Android project and APK output (Capacitor)
+    "android/**",
+    "dist/**",
   ]),
 ]);
 

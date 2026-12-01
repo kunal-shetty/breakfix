@@ -99,6 +99,7 @@ Open [http://localhost:3000](http://localhost:3000) for the landing page, or jum
 | `npm run build` | Create an optimized production build |
 | `npm run start` | Serve the production build |
 | `npm run lint` | Run ESLint across the project |
+| `npm run android:apk` | Build the Android app (`dist/Docket.apk`), see [Android App](#android-app) |
 
 ---
 
@@ -145,6 +146,19 @@ The included demo video (`public/docket-demo.mp4`) was generated with [Playwrigh
 # With the app running (e.g. on http://localhost:3123) and playwright installed:
 node demo/record.mjs http://localhost:3123 demo/remote-work-policy.pdf public
 ```
+
+---
+
+## Android App
+
+The Android app is a [Capacitor](https://capacitorjs.com/) shell around the deployed site's phone-first `/mobile` route (`https://docket-nova.vercel.app/mobile`). The AI routes and API keys stay on the server, so nothing secret ships in the APK, and every Vercel deploy reaches the app without a rebuild.
+
+```bash
+npm run android:apk                                   # writes dist/Docket.apk (debug build, for sideloading)
+CAP_SERVER_URL=https://your-deploy.vercel.app/mobile npm run android:apk   # target another deployment
+```
+
+You need the Android SDK and JDK 21. Android Studio's bundled JDK is found automatically. The build draws the launcher icon, splash screens and offline page from the pixel logo in `components/DocketMark.tsx` (`scripts/make-android-assets.mjs`), so the app icon always matches the logo. `npm run android:open` opens the project in Android Studio.
 
 ---
 
