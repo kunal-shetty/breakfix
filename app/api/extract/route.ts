@@ -1,3 +1,4 @@
+import { sanitize } from "@/lib/guard";
 import type { ExtractResult } from "@/lib/types";
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
@@ -55,7 +56,8 @@ export async function POST(request: Request) {
     );
   }
 
-  text = text.replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  // Strip hidden characters (zero-width, direction overrides, tag characters) used to smuggle instructions.
+  text = sanitize(text).replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   if (!text) {
     return Response.json(
       { error: "No text found in this file. Scanned PDFs (images only) are not supported." },
