@@ -1,0 +1,174 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { DOC_ACCEPT } from "../DocComposer";
+import { LANGUAGES } from "../Composer";
+import { ArrowUpIcon, ChevronDownIcon, FileTextIcon, MessageIcon, PaperclipIcon } from "../icons";
+import type { ChatState } from "@/lib/useChatState";
+
+// Inputs use 16px text: anything smaller makes iOS Safari zoom the page on focus.
+// Every control is at least 44x44. Sending is a button, never Enter, since the
+// on-screen keyboard's return key is for new lines.
+
+const EXT_TO_LANG: Record<string, string> = {
+  py: "python", js: "javascript", jsx: "javascript", ts: "typescript", tsx: "typescript", java: "java",
+  c: "c", h: "c", cpp: "cpp", cc: "cpp", hpp: "cpp", cs: "csharp", go: "go", rs: "rust", php: "php",
+  rb: "ruby", sql: "sql",
+};
+
+function SendButton({ disabled, loading, onClick, label }: { disabled: boolean; loading: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      data-tour="m-send"
+      className="flex h-11 w-11 shrink-0 items-center justify-center bg-ink text-ground transition-opacity active:opacity-70 disabled:opacity-30"
+    >
+      {loading ? <span className="h-4 w-4 animate-spin border-2 border-ground/30 border-t-ground motion-reduce:animate-none" /> : <ArrowUpIcon width={18} height={18} />}
+    </button>
+  );
+}
+
+export default function MobileComposer({ chat }: { chat: ChatState }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [showContext, setShowContext] = useState(false);
+
+  if (chat.mode === "doc") {
+    if (!chat.document) {
+      return (
+        <div className="space-y-2">
+          <button
+            type="button"
+            data-tour="m-upload"
+            onClick={() => fileRef.current?.click()}
+            disabled={chat.uploading}
+            className="flex min-h-[56px] w-full items-center justify-center gap-3 border border-dashed border-quiet bg-panel px-4 text-[16px] font-medium text-ink active:bg-ink/5 disabled:opacity-60"
+          >
+            <FileTextIcon width={20} height={20} className="text-accent" />
+            {chat.uploading ? <span className="cursor-blink">Reading document</span> : "Choose a document"}
+          </button>
+          <p className="chrome text-center text-[12px] text-quiet">PDF · DOCX · TXT · MD · up to 15 MB</p>
+          <input
+            ref={fileRef}
+            type="file"
+            hidden
+            accept={DOC_ACCEPT}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) chat.attachDocument(f);
+              e.target.value = "";
+            }}
+          />
+        </div>
+      );
+    }
+    const canSend = chat.question.trim().length > 0 && !chat.loading;
+    return (
+      <div className="flex items-end gap-2">
+        <label className="sr-only" htmlFor="m-question">Your question</label>
+        <textarea
+          id="m-question"
+          data-tour="m-question"
+          value={chat.question}
+          onChange={(e) => chat.setQuestion(e.target.value)}
+          placeholder="Ask about the document…"
+          rows={1}
+          enterKeyHint="send"
+          className="max-h-[30dvh] min-h-[44px] flex-1 resize-none border border-line bg-panel px-3 py-[10px] text-[16px] leading-6 text-ink placeholder:text-dim focus:border-quiet focus:outline-none"
+          style={{ fieldSizing: "content" } as React.CSSProperties}
+        />
+        <SendButton disabled={!canSend} loading={chat.loading} onClick={chat.submitQuestion} label="Ask" />
+      </div>
+    );
+  }
+
+  // fix mode
+  const canSend = chat.code.trim().length > 0 && !chat.loading;
+  return (
+    <div className="space-y-2">
+      {showContext && (
+        <>
+          <label className="sr-only" htmlFor="m-context">What should the code do, or the error you got</label>
+          <input
+            id="m-context"
+            value={chat.context}
+            onChange={(e) => chat.setContext(e.target.value)}
+            placeholder="What should it do? Or paste the error…"
+            className="h-11 w-full border border-line bg-panel px-3 text-[16px] text-ink placeholder:text-dim focus:border-quiet focus:outline-none"
+          />
+        </>
+      )}
+      <label className="sr-only" htmlFor="m-code">Code to fix</label>
+      <textarea
+        id="m-code"
+        data-tour="m-code"
+        value={chat.code}
+        onChange={(e) => chat.setCode(e.target.value)}
+        placeholder="Paste your broken code…"
+        rows={3}
+        spellCheck={false}
+        autoCapitalize="off"
+        autoCorrect="off"
+        className="max-h-[35dvh] w-full resize-none border border-line bg-panel px-3 py-2.5 font-mono text-[16px] leading-6 text-ink placeholder:font-sans placeholder:text-dim focus:border-quiet focus:outline-none"
+      />
+      <div className="flex items-center gap-2">
+        <div className="relative">
+          <label className="sr-only" htmlFor="m-lang">Language</label>
+          <select
+            id="m-lang"
+            data-tour="m-lang"
+            value={chat.language}
+            onChange={(e) => chat.setLanguage(e.target.value)}
+            className="chrome h-11 appearance-none border border-line bg-panel pr-8 pl-3 text-[14px] text-ink"
+          >
+            {LANGUAGES.map((l) => (
+              <option key={l} value={l}>
+                {l === "auto" ? "auto-detect" : l}
+              </option>
+            ))}
+          </select>
+          <ChevronDownIcon width={12} height={12} className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-quiet" />
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowContext((v) => !v)}
+          aria-pressed={showContext || !!chat.context}
+          aria-label="Add context or an error message"
+          className={`flex h-11 w-11 items-center justify-center border active:bg-ink/10 ${
+            showContext || chat.context ? "border-accent text-accent" : "border-line text-quiet"
+          }`}
+        >
+          <MessageIcon width={18} height={18} />
+        </button>
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          aria-label="Load code from a file"
+          className="flex h-11 w-11 items-center justify-center border border-line text-quiet active:bg-ink/10"
+        >
+          <PaperclipIcon width={18} height={18} />
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          hidden
+          accept=".py,.js,.jsx,.ts,.tsx,.java,.c,.h,.cpp,.cc,.hpp,.cs,.go,.rs,.php,.rb,.sql,.txt"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) {
+              const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
+              if (EXT_TO_LANG[ext]) chat.setLanguage(EXT_TO_LANG[ext]);
+              f.text().then(chat.setCode);
+            }
+            e.target.value = "";
+          }}
+        />
+        <div className="ml-auto">
+          <SendButton disabled={!canSend} loading={chat.loading} onClick={chat.submitFix} label="Fix code" />
+        </div>
+      </div>
+    </div>
+  );
+}
