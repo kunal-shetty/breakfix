@@ -6,6 +6,7 @@ import * as shootingStars from "pixelfx/fx/weather/shooting-stars";
 import { useChatState } from "@/lib/useChatState";
 import type { Mode } from "@/lib/sessions";
 import { DESKTOP_CHAT_TOUR } from "@/lib/tours";
+import { FIX_CODE_ENABLED } from "@/lib/features";
 import Tour, { TourButton } from "./Tour";
 import AnswerView from "./AnswerView";
 import CodeBlock from "./CodeBlock";
@@ -159,7 +160,7 @@ export default function Chat() {
               onNew={() => newChat()}
               onDelete={deleteSession}
               onCollapse={() => setSidebarOpen(false)}
-              onShowExamples={() => {
+              onShowExamples={!FIX_CODE_ENABLED ? undefined : () => {
                 newChat("fix");
                 if (window.innerWidth < 768) setSidebarOpen(false);
               }}
@@ -176,22 +177,25 @@ export default function Chat() {
               <SidebarIcon width={18} height={18} />
             </button>
           )}
-          <div className="flex gap-1.5" role="group" aria-label="Mode" data-tour="modes">
-            <button
-              className="chip flex items-center gap-1.5"
-              aria-pressed={mode === "fix"}
-              onClick={() => mode !== "fix" && newChat("fix")}
-            >
-              <BugIcon width={13} height={13} /> fix code
-            </button>
-            <button
-              className="chip flex items-center gap-1.5"
-              aria-pressed={mode === "doc"}
-              onClick={() => mode !== "doc" && newChat("doc")}
-            >
-              <FileTextIcon width={13} height={13} /> ask a document
-            </button>
-          </div>
+          {/* Mode switch: only shown while fix-code mode is enabled (lib/features.ts). */}
+          {FIX_CODE_ENABLED && (
+            <div className="flex gap-1.5" role="group" aria-label="Mode" data-tour="modes">
+              <button
+                className="chip flex items-center gap-1.5"
+                aria-pressed={mode === "fix"}
+                onClick={() => mode !== "fix" && newChat("fix")}
+              >
+                <BugIcon width={13} height={13} /> fix code
+              </button>
+              <button
+                className="chip flex items-center gap-1.5"
+                aria-pressed={mode === "doc"}
+                onClick={() => mode !== "doc" && newChat("doc")}
+              >
+                <FileTextIcon width={13} height={13} /> ask a document
+              </button>
+            </div>
+          )}
 
           <div className="ml-auto flex items-center gap-1.5">
             {mode === "doc" && document && (

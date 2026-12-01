@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FIX_CODE_ENABLED } from "@/lib/features";
 import DocketMark from "@/components/DocketMark";
 import { FAQ, FOOTER, RULES, STATS, STEPS, USES } from "@/components/landing/content";
 import Fx from "@/components/landing/Fx";
@@ -178,7 +179,7 @@ export default function Landing() {
             <h2 className="font-display text-[40px] leading-tight text-[#5b3d8f] sm:text-[52px]">One upload, two questions.</h2>
             <p className="mt-3 max-w-[560px] text-[16px] leading-relaxed" style={{ color: MAUVE }}>
               A real recording: a remote-work policy goes in, one question gets a quoted answer, and one that the
-              policy doesn&apos;t cover gets turned down. Then a quick bug fix in light mode.
+              policy doesn&apos;t cover gets turned down.{FIX_CODE_ENABLED && " Then a quick bug fix in light mode."}
             </p>
             <div className="px-corners mt-8 bg-[#2a1c45] p-2 shadow-[6px_6px_0_#c2306a]">
               <video

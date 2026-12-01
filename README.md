@@ -109,19 +109,14 @@ Only API keys go in the environment. Copy `.env.example` to `.env.local` and fil
 
 | Variable | Required | Description |
 | :--- | :---: | :--- |
-| `GEMINI_API_KEY` | One of the two | Gemini handles requests with 200+ characters of text |
-| `GROQ_API_KEY` | One of the two | Groq handles simple, short prompts, and is the fallback when Gemini is unavailable |
-| `GROQ_API_KEY_2` | No | Second Groq key, used automatically if the first returns `401`, `403`, `429` or `5xx` |
-
-Each provider falls back to the other when it's missing, rate limited or failing; users only see a generic message.
+| `GROQ_API_KEY` | **Yes** | Groq API key that answers every request |
+| `GROQ_API_KEY_2` | No | Second Groq key, used automatically if the first returns `401`, `403`, `429` or `5xx`; users only see a generic message |
 
 Everything else is set in code, in [`lib/aiConfig.ts`](lib/aiConfig.ts):
 
 | Setting | Default | What it does |
 | :--- | :--- | :--- |
-| `GEMINI_MODELS` | `gemini-4-hydrogen`, then `gemini-3.8-flash` | Models for heavier work, tried in order |
-| `GROQ_MODEL` | `openai/gpt-oss-120b` | Model for small requests and fallback |
-| `GEMINI_MIN_CHARS` | `200` | Requests whose text (code + note, or question + document text) reaches this go to Gemini; shorter, simple prompts go to Groq |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Model for every request |
 | `DOC_CONTEXT_CHARS` | `24000` | Most document text sent per question before BM25 chunk selection kicks in |
 
 ---

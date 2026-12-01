@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import DocketMark from "../DocketMark";
 import { PixelCloud } from "../landing/pixels";
+import { FIX_CODE_ENABLED } from "@/lib/features";
 
 // First-run onboarding: four screens you swipe through (or step with the button), each showing one
 // thing Docket does. Skip is always available; the last screen hands off to the chat.
@@ -105,7 +106,7 @@ const SLIDES = [
     body: "Paste broken code and get every bug explained, plus the complete fix.",
     art: <IllustrationCode />,
   },
-];
+].filter((s) => FIX_CODE_ENABLED || s.title !== "Fixes code too");
 
 export default function Onboarding({ onFinish }: { onFinish: () => void }) {
   const trackRef = useRef<HTMLDivElement>(null);

@@ -1,10 +1,14 @@
+import { FIX_CODE_ENABLED } from "@/lib/features";
+
 // Landing page copy, shared by the desktop (app/page.tsx) and mobile (app/mobile/page.tsx) landing pages.
 
 export const STATS = [
   { value: "4", label: "file types", note: "PDF, DOCX, TXT, MD" },
   { value: "15 MB", label: "per document", note: "long files are searched" },
   { value: "0", label: "guesses", note: "no quote, no answer" },
-  { value: "2", label: "modes", note: "ask docs · fix code" },
+  FIX_CODE_ENABLED
+    ? { value: "2", label: "modes", note: "ask docs · fix code" }
+    : { value: "100%", label: "quoted", note: "every answer cites the file" },
 ];
 
 export const STEPS = [
@@ -35,7 +39,7 @@ export const USES = [
   { title: "Research", body: "Pull methods and findings straight out of a paper without skimming." },
   { title: "Manuals & docs", body: "Setup steps and specs from the manual, not from the internet." },
   { title: "Developers", body: "Paste broken code and get every bug explained, plus a full fix." },
-];
+].filter((u) => FIX_CODE_ENABLED || u.title !== "Developers");
 
 export const FAQ = [
   {
@@ -62,7 +66,7 @@ export const FAQ = [
     q: "What does fix-code mode do?",
     a: "Paste code in any common language. You get each issue with its line, why it's wrong and how it was fixed, plus the complete corrected code.",
   },
-];
+].filter((f) => FIX_CODE_ENABLED || !f.q.includes("fix-code"));
 
 export const FOOTER = [
   {
@@ -70,7 +74,7 @@ export const FOOTER = [
     links: [
       { label: "Open the app", href: "/chat" },
       { label: "Ask a document", href: "/chat?mode=doc" },
-      { label: "Fix code", href: "/chat?mode=fix" },
+      ...(FIX_CODE_ENABLED ? [{ label: "Fix code", href: "/chat?mode=fix" }] : []),
     ],
   },
   {

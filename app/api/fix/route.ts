@@ -1,4 +1,4 @@
-import { completeJson, hasAnyModel, LLMError, weightFor } from "@/lib/llm";
+import { GroqError, groqJson, hasGroqKey } from "@/lib/groq";
 import { leaksCanary, makeCanary, makeFences, sanitize } from "@/lib/guard";
 import type { CodeIssue, FixRequest, FixResult, Severity } from "@/lib/types";
 
@@ -81,9 +81,9 @@ function numbered(code: string): string {
 }
 
 export async function POST(request: Request) {
-  if (!hasAnyModel()) {
+  if (!hasGroqKey()) {
     return Response.json(
-      { error: "No AI key is set. Add GEMINI_API_KEY or GROQ_API_KEY to .env and restart the server." },
+      { error: "GROQ_API_KEY is not set. Add it to .env and restart the server." },
       { status: 500 },
     );
   }
@@ -121,15 +121,15 @@ export async function POST(request: Request) {
 
   let content: string;
   try {
-    content = await completeJson(
+    content = await groqJson(
       [
         { role: "system", content: systemPrompt(fences, canary) },
         { role: "user", content: userMessage },
       ],
-      { temperature: 0.1, weight: weightFor(code.length + note.length) },
+      0.1,
     );
   } catch (err) {
-    const e = err instanceof LLMError ? err : new LLMError("The AI service had a problem answering. Please try again.", 502);
+    const e = err instanceof GroqError ? err : new GroqError("The AI service had a problem answering. Please try again.", 502);
     return Response.json({ error: e.userMessage }, { status: e.status });
   }
 

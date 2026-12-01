@@ -13,7 +13,8 @@ interface Props {
   onNew: () => void;
   onDelete: (id: string) => void;
   onCollapse: () => void;
-  onShowExamples: () => void;
+  /** Fix-code examples; the link is hidden when this is left out. */
+  onShowExamples?: () => void;
 }
 
 export default function Sidebar({ sessions, activeId, onSelect, onNew, onDelete, onCollapse, onShowExamples }: Props) {
@@ -50,10 +51,12 @@ export default function Sidebar({ sessions, activeId, onSelect, onNew, onDelete,
         />
       </label>
 
-      <button onClick={onShowExamples} className="chrome mt-2 flex items-center gap-2 px-1 py-2 text-quiet hover:text-ink">
-        <BookIcon width={14} height={14} /> examples
-        {sessions.length > 0 && <span className="ml-auto text-dim">{sessions.length} chats</span>}
-      </button>
+      {onShowExamples && (
+        <button onClick={onShowExamples} className="chrome mt-2 flex items-center gap-2 px-1 py-2 text-quiet hover:text-ink">
+          <BookIcon width={14} height={14} /> examples
+          {sessions.length > 0 && <span className="ml-auto text-dim">{sessions.length} chats</span>}
+        </button>
+      )}
 
       <div className="mt-3 -mr-1 flex-1 space-y-5 overflow-y-auto pr-1">
         {groups.length === 0 && (

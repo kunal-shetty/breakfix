@@ -19,6 +19,7 @@ import {
   type SessionDocument,
 } from "./sessions";
 import { indexDocument, locate, pageAt, splitPages, type Span } from "./locate";
+import { allowedMode, DEFAULT_MODE, FIX_CODE_ENABLED } from "./features";
 
 export type Theme = "dark" | "light";
 const THEME_KEY = "docket.theme";
@@ -31,7 +32,7 @@ export function useChatState({ docOpenByDefault }: { docOpenByDefault: () => boo
   const [hydrated, setHydrated] = useState(false);
   const [storageFull, setStorageFull] = useState(false);
   const [theme, setTheme] = useState<Theme>("dark");
-  const [newMode, setNewMode] = useState<Mode>("fix");
+  const [newMode, setNewMode] = useState<Mode>(DEFAULT_MODE);
   // fix mode inputs
   const [code, setCode] = useState("");
   const [context, setContext] = useState("");
@@ -66,7 +67,7 @@ export function useChatState({ docOpenByDefault }: { docOpenByDefault: () => boo
     setShowDoc(docOpenByDefault());
     // Deep links: ?mode=doc or ?mode=fix
     const linked = new URLSearchParams(window.location.search).get("mode");
-    if (linked === "doc" || linked === "fix") setNewMode(linked);
+    if (linked === "doc" || linked === "fix") setNewMode(allowedMode(linked));
     // docOpenByDefault is read once, on load
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -231,7 +232,7 @@ export function useChatState({ docOpenByDefault }: { docOpenByDefault: () => boo
 
   function newChat(m: Mode = mode) {
     setActiveId(null);
-    setNewMode(m);
+    setNewMode(allowedMode(m));
     setCode("");
     setContext("");
     setLanguage("auto");
@@ -264,9 +265,12 @@ export function useChatState({ docOpenByDefault }: { docOpenByDefault: () => boo
     }
   });
 
+  // While fix-code mode is hidden, its older chats are hidden from history too (not deleted).
+  const visibleSessions = FIX_CODE_ENABLED ? sessions : sessions.filter((s) => modeOf(s) === "doc");
+
   return {
     // chats
-    sessions, activeId, setActiveId, active, messages, storageFull, newChat, deleteSession, exportChat,
+    sessions: visibleSessions, activeId, setActiveId, active, messages, storageFull, newChat, deleteSession, exportChat,
     // mode + theme
     mode, theme, toggleTheme,
     // fix mode

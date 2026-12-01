@@ -13,6 +13,7 @@ import BottomSheet from "./BottomSheet";
 import MobileComposer from "./MobileComposer";
 import Tour, { TourButton } from "../Tour";
 import { MOBILE_CHAT_TOUR } from "@/lib/tours";
+import { FIX_CODE_ENABLED } from "@/lib/features";
 
 const EXAMPLES = [
   {
@@ -84,26 +85,28 @@ export default function MobileChat() {
           </button>
         </div>
 
-        {/* mode switch: a segmented control */}
-        <div className="grid grid-cols-2 gap-1 px-3 pb-3" role="group" aria-label="Mode" data-tour="m-modes">
-          {(
-            [
-              { m: "fix", label: "Fix code", Icon: BugIcon },
-              { m: "doc", label: "Ask a document", Icon: FileTextIcon },
-            ] as const
-          ).map(({ m, label, Icon }) => (
-            <button
-              key={m}
-              aria-pressed={mode === m}
-              onClick={() => mode !== m && chat.newChat(m)}
-              className={`chrome flex h-11 items-center justify-center gap-2 border text-[13px] transition-colors ${
-                mode === m ? "border-ink bg-ink text-ground" : "border-line text-ink active:bg-ink/10"
-              }`}
-            >
-              <Icon width={15} height={15} /> {label}
-            </button>
-          ))}
-        </div>
+        {/* mode switch: a segmented control, only shown while fix-code mode is enabled (lib/features.ts) */}
+        {FIX_CODE_ENABLED && (
+          <div className="grid grid-cols-2 gap-1 px-3 pb-3" role="group" aria-label="Mode" data-tour="m-modes">
+            {(
+              [
+                { m: "fix", label: "Fix code", Icon: BugIcon },
+                { m: "doc", label: "Ask a document", Icon: FileTextIcon },
+              ] as const
+            ).map(({ m, label, Icon }) => (
+              <button
+                key={m}
+                aria-pressed={mode === m}
+                onClick={() => mode !== m && chat.newChat(m)}
+                className={`chrome flex h-11 items-center justify-center gap-2 border text-[13px] transition-colors ${
+                  mode === m ? "border-ink bg-ink text-ground" : "border-line text-ink active:bg-ink/10"
+                }`}
+              >
+                <Icon width={15} height={15} /> {label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {mode === "doc" && document && (
           <div className="flex items-center gap-2 border-t border-line py-1 pr-1 pl-4">

@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { FIX_CODE_ENABLED } from "@/lib/features";
 
 export const metadata: Metadata = {
   title: "Docket",
-  description: "Ask your documents and get answers quoted word for word. Fixes broken code too.",
+  description: `Ask your documents and get answers quoted word for word.${FIX_CODE_ENABLED ? " Fixes broken code too." : ""}`,
 };
 
 // Mobile viewport: draw under the notch and home indicator (pages pad with safe-area insets),

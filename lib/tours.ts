@@ -1,9 +1,14 @@
 import type { TourStep } from "@/components/Tour";
+import { FIX_CODE_ENABLED } from "./features";
+
+// Steps about fix-code mode, left out of the tours while it is hidden (lib/features.ts).
+const FIX_TARGETS = new Set(["modes", "composer", "lang", "context", "attach", "send", "examples", "m-modes", "m-code", "m-lang", "m-send"]);
+const forFeatures = (steps: TourStep[]) => (FIX_CODE_ENABLED ? steps : steps.filter((s) => !s.target || !FIX_TARGETS.has(s.target)));
 
 // The guided tours. Each step points at an element with a matching data-tour attribute; steps whose
 // element isn't on screen are skipped, so a tour still works when part of the UI is hidden.
 
-export const DESKTOP_CHAT_TOUR: TourStep[] = [
+export const DESKTOP_CHAT_TOUR: TourStep[] = forFeatures([
   {
     target: null,
     title: "Welcome to Docket",
@@ -41,9 +46,9 @@ export const DESKTOP_CHAT_TOUR: TourStep[] = [
     body: "Replay this tour anytime from the ? button.",
     action: "mode:fix",
   },
-];
+]);
 
-export const MOBILE_CHAT_TOUR: TourStep[] = [
+export const MOBILE_CHAT_TOUR: TourStep[] = forFeatures([
   {
     target: null,
     title: "Welcome to Docket",
@@ -73,4 +78,4 @@ export const MOBILE_CHAT_TOUR: TourStep[] = [
   { target: "m-new", title: "New chat", body: "Start a fresh chat in the current mode." },
   { target: "m-theme", title: "Light or dark", body: "Switch themes. Docket remembers your choice." },
   { target: "help", title: "That's it", body: "Replay this tour anytime from here.", action: "mode:fix" },
-];
+]);
