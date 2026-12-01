@@ -1,7 +1,11 @@
 // AI settings. Only API keys live in .env; everything else is configured here.
 
-/** Model used for heavier work: larger code fixes and long documents. */
-export const GEMINI_MODEL = "gemini-2.5-flash";
+/**
+ * Models used for heavier work (larger code fixes and long documents), tried in order. Google's
+ * recommended general-purpose model first; if it isn't available to the key or doesn't accept the
+ * request, the stable 3.8 Flash answers instead. (gemini-2.5-flash is deprecated as of Dec 1, 2026.)
+ */
+export const GEMINI_MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash"];
 
 /** Model used for small requests (fast), and as the fallback when Gemini is unavailable. */
 export const GROQ_MODEL = "openai/gpt-oss-120b";

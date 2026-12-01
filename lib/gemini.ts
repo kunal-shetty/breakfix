@@ -1,6 +1,6 @@
 // Server-only Gemini client (Google AI Studio API, generateContent with JSON output).
 
-import { GEMINI_MODEL } from "./aiConfig";
+import { GEMINI_MODELS } from "./aiConfig";
 import type { ChatMessage } from "./groq";
 
 const BASE = "https://generativelanguage.googleapis.com/v1beta/models";
@@ -16,12 +16,30 @@ export class GeminiFailure extends Error {
   }
 }
 
-/** Sends a JSON-mode request and returns the reply text. System messages become the system instruction. */
+/**
+ * Sends a JSON-mode request and returns the reply text, trying each model in GEMINI_MODELS in turn when
+ * one isn't available to this key (404) or doesn't accept the request (400). Other failures are thrown
+ * straight away so the caller can fall back to Groq.
+ */
 export async function geminiJson(messages: ChatMessage[], temperature: number): Promise<string> {
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) throw new GeminiFailure(0, "GEMINI_API_KEY is not set");
-  const model = GEMINI_MODEL;
 
+  let last: GeminiFailure | null = null;
+  for (const model of GEMINI_MODELS) {
+    try {
+      return await callModel(model, key, messages, temperature);
+    } catch (err) {
+      if (!(err instanceof GeminiFailure)) throw err;
+      last = err;
+      if (err.status !== 404 && err.status !== 400) throw err;
+      console.error(`gemini: ${model} unavailable (${err.status}), trying the next model`);
+    }
+  }
+  throw last ?? new GeminiFailure(0, "no Gemini model configured");
+}
+
+async function callModel(model: string, key: string, messages: ChatMessage[], temperature: number): Promise<string> {
   const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
   const contents = messages
     .filter((m) => m.role !== "system")

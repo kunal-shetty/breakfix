@@ -118,7 +118,7 @@ Everything else is set in code, in [`lib/aiConfig.ts`](lib/aiConfig.ts):
 
 | Setting | Default | What it does |
 | :--- | :--- | :--- |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Model for heavier work |
+| `GEMINI_MODELS` | `gemini-4-hydrogen`, then `gemini-3.8-flash` | Models for heavier work, tried in order |
 | `GROQ_MODEL` | `openai/gpt-oss-120b` | Model for small requests and fallback |
 | `HEAVY_CODE_CHARS` | `1500` | Code longer than this goes to Gemini |
 | `HEAVY_DOC_CHARS` | `8000` | Document text per question longer than this goes to Gemini |
