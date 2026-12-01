@@ -13,10 +13,12 @@ interface Props {
   /** The passage to scroll to; `key` changes each time a jump is requested, even to the same span. */
   focus: (Span & { key: number }) | null;
   onClose: () => void;
+  /** Leave out the title bar, e.g. inside a sheet that already shows the name and a close button. */
+  hideHeader?: boolean;
 }
 
 /** The document, page by page, with the answer's source passages highlighted. */
-export default function DocViewer({ name, text, pages, highlights, focus, onClose }: Props) {
+export default function DocViewer({ name, text, pages, highlights, focus, onClose, hideHeader }: Props) {
   const bodyRef = useRef<HTMLDivElement>(null);
 
   // Scroll the focused passage into the middle of the panel.
@@ -30,8 +32,8 @@ export default function DocViewer({ name, text, pages, highlights, focus, onClos
   const pageCount = pages.filter((p) => p.n !== null).length;
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-ground">
-      <div className="chrome flex items-center gap-2 border-b border-line px-4 py-2.5">
+    <div className="flex h-full min-h-0 flex-col bg-ground" data-tour="doc-viewer">
+      <div className={`chrome flex items-center gap-2 border-b border-line px-4 py-2.5 ${hideHeader ? "hidden" : ""}`}>
         <FileTextIcon width={14} height={14} className="shrink-0 text-accent" />
         <span className="truncate text-ink" title={name}>{name}</span>
         {pageCount > 0 && <span className="shrink-0 text-[11px] text-quiet">{pageCount} pages</span>}
