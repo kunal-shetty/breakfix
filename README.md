@@ -26,7 +26,7 @@ Upload a **PDF, DOCX, TXT, or Markdown** file (up to **15 MB**) and ask question
 - **Server-Verified Quotes:** Every answer must include exact word-for-word quotes (up to 6). The server normalizes whitespace, smart quotes, dashes, and ellipses to verify each quote against the document text. If no quote matches verbatim, the response is replaced with:
   > *"I couldn't find the answer to that in the document."*
 - **Side-by-Side Document Viewer:** Opens beside the conversation (`DocViewer`), splits PDFs by page, highlights the source passages for the active answer, and lets you click any citation chip (`p. N →` / `show →`) to scroll directly to the matching text.
-- **Long-Document Search (BM25):** Documents exceeding `DOC_CONTEXT_CHARS` (default `24,000`) are split into ~1,500-character overlapping chunks on paragraph and sentence boundaries, then ranked via **BM25** using both your current question and the previous question for follow-up resolution.
+- **Long-Document Search (BM25):** Documents exceeding `DOC_CONTEXT_CHARS` in `lib/aiConfig.ts` (default `24,000`) are split into ~1,500-character overlapping chunks on paragraph and sentence boundaries, then ranked via **BM25** using both your current question and the previous question for follow-up resolution.
 - **Local Browser Storage:** Extracted text (up to 400,000 characters) and chat history stay in your browser's `localStorage` (`code-fixer.sessions.v1`, up to 100 sessions). *Scanned image-only PDFs are detected and rejected since OCR is not performed.*
 
 ### 2. Fix Code (`/chat?mode=fix`)
@@ -104,14 +104,25 @@ Open [http://localhost:3000](http://localhost:3000) for the landing page, or jum
 
 ## Configuration
 
-Copy `.env.example` to `.env.local` and adjust as needed:
+Only API keys go in the environment. Copy `.env.example` to `.env.local` and fill them in:
 
-| Variable | Required | Default | Description |
-| :--- | :---: | :--- | :--- |
-| `GROQ_API_KEY` | **Yes** | — | Primary Groq API key used for `/api/ask` and `/api/fix` |
-| `GROQ_API_KEY_2` | No | `""` | Secondary Groq API key used automatically if the primary key returns `401`, `403`, `429`, or `5xx` |
-| `GROQ_MODEL` | No | `openai/gpt-oss-120b` | Model ID passed to Groq's Chat Completions API |
-| `DOC_CONTEXT_CHARS` | No | `24000` | Maximum characters of document text sent per question before BM25 chunk selection kicks in |
+| Variable | Required | Description |
+| :--- | :---: | :--- |
+| `GEMINI_API_KEY` | One of the two | Gemini handles heavier work: larger code fixes and long documents |
+| `GROQ_API_KEY` | One of the two | Groq handles small requests, and is the fallback when Gemini is unavailable |
+| `GROQ_API_KEY_2` | No | Second Groq key, used automatically if the first returns `401`, `403`, `429` or `5xx` |
+
+Each provider falls back to the other when it's missing, rate limited or failing; users only see a generic message.
+
+Everything else is set in code, in [`lib/aiConfig.ts`](lib/aiConfig.ts):
+
+| Setting | Default | What it does |
+| :--- | :--- | :--- |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Model for heavier work |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Model for small requests and fallback |
+| `HEAVY_CODE_CHARS` | `1500` | Code longer than this goes to Gemini |
+| `HEAVY_DOC_CHARS` | `8000` | Document text per question longer than this goes to Gemini |
+| `DOC_CONTEXT_CHARS` | `24000` | Most document text sent per question before BM25 chunk selection kicks in |
 
 ---
 

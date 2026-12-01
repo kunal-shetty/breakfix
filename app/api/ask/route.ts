@@ -1,13 +1,13 @@
 import { normalizeForMatch, selectContext } from "@/lib/doc";
-import { GroqError, groqJson, hasGroqKey } from "@/lib/groq";
+import { DOC_CONTEXT_CHARS } from "@/lib/aiConfig";
+import { completeJson, hasAnyModel, HEAVY_DOC_CHARS, LLMError } from "@/lib/llm";
 import { hasForeignLinks, leaksCanary, looksLikeOverride, makeCanary, makeFences, sanitize } from "@/lib/guard";
 import type { AskRequest, AskResult, DocQuote } from "@/lib/types";
 
 const MAX_QUESTION_CHARS = 2_000;
 const MAX_ANSWER_CHARS = 4_000;
-// How much of the document is sent per question. Larger documents are searched and only the
-// most relevant excerpts are sent. Raise it if your Groq plan allows more tokens per minute.
-const CONTEXT_CHARS = Number(process.env.DOC_CONTEXT_CHARS) || 24_000;
+// How much of the document is sent per question is set in lib/aiConfig.ts.
+const CONTEXT_CHARS = DOC_CONTEXT_CHARS;
 
 const NOT_FOUND = "I couldn't find the answer to that in the document.";
 const OFF_TOPIC = "I can only answer questions about your document.";
@@ -57,9 +57,9 @@ function verifyQuotes(document: string, raw: unknown): DocQuote[] {
 const refuse = (answer: string): AskResult => ({ answerable: false, answer, quotes: [] });
 
 export async function POST(request: Request) {
-  if (!hasGroqKey()) {
+  if (!hasAnyModel()) {
     return Response.json(
-      { error: "GROQ_API_KEY is not set. Add it to .env.local and restart the dev server." },
+      { error: "No AI key is set. Add GEMINI_API_KEY or GROQ_API_KEY to .env and restart the server." },
       { status: 500 },
     );
   }
@@ -114,15 +114,15 @@ export async function POST(request: Request) {
 
   let content: string;
   try {
-    content = await groqJson(
+    content = await completeJson(
       [
         { role: "system", content: systemPrompt(fences, canary) },
         { role: "user", content: userMessage },
       ],
-      0,
+      { temperature: 0, weight: context.length > HEAVY_DOC_CHARS ? "heavy" : "light" },
     );
   } catch (err) {
-    const e = err instanceof GroqError ? err : new GroqError("The AI service had a problem answering. Please try again.", 502);
+    const e = err instanceof LLMError ? err : new LLMError("The AI service had a problem answering. Please try again.", 502);
     return Response.json({ error: e.userMessage }, { status: e.status });
   }
 

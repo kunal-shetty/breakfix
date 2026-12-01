@@ -2,6 +2,8 @@
 // first key is rate limited, out of quota, rejected or Groq has a server error. Which key answered is
 // never exposed to the browser: errors come back as one generic message.
 
+import { GROQ_MODEL } from "./aiConfig";
+
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
 export interface ChatMessage {
@@ -45,7 +47,7 @@ export async function groqJson(messages: ChatMessage[], temperature: number): Pr
         method: "POST",
         headers: { Authorization: `Bearer ${list[i]}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+          model: GROQ_MODEL,
           temperature,
           response_format: { type: "json_object" },
           messages,
