@@ -38,7 +38,8 @@ The pixel effects (orb, shooting stars) come from [pixelfx](https://github.com/p
 ```
 app/
   layout.tsx           root layout
-  page.tsx             "/"  → chat UI
+  page.tsx             "/"  → pixel-art landing page
+  chat/page.tsx        "/chat" → chat UI
   api/fix/route.ts     POST /api/fix → calls Groq, returns structured JSON
   api/extract/route.ts POST /api/extract → PDF/DOCX/TXT/MD upload → plain text
   api/ask/route.ts     POST /api/ask → document-grounded answer with verified quotes
@@ -50,6 +51,8 @@ components/
   AnswerView.tsx       answer + supporting quotes
   CodeBlock.tsx        line-numbered code with copy + highlight
   PixelFx.tsx          plays a pixelfx effect on a canvas
+  landing/pixels.tsx   pixel clouds, trees, hearts (SVG, server-rendered)
+  landing/Fx.tsx       picks pixelfx effects by name for server components
 lib/doc.ts             chunking + BM25 retrieval, quote matching
 lib/sessions.ts        chats in localStorage
 lib/types.ts           shared types

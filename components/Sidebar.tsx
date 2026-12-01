@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { groupByDate, modeOf, sessionMatches, type Session } from "@/lib/sessions";
 import Orb from "./Orb";
@@ -26,12 +27,12 @@ export default function Sidebar({ sessions, activeId, onSelect, onNew, onDelete,
   return (
     <aside className="flex h-full w-[272px] shrink-0 flex-col border-r border-line bg-ground px-3 py-4">
       <div className="mb-5 flex items-center justify-between px-1">
-        <div className="flex items-center gap-2">
+        <Link href="/" title="Home" className="flex items-center gap-2">
           <div className="h-[44px] w-[44px] overflow-hidden">
             <Orb />
           </div>
           <span className="font-display text-[26px] leading-none">debuggr.</span>
-        </div>
+        </Link>
         <button onClick={onCollapse} title="Collapse sidebar" className="p-1.5 text-quiet hover:text-ink">
           <SidebarIcon width={18} height={18} />
         </button>

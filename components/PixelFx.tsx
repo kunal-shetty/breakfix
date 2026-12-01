@@ -14,6 +14,8 @@ interface Props {
   options?: Record<string, unknown>;
   /** Playback speed multiplier. */
   speed?: number;
+  /** Draw only the layer behind ("back") or in front of ("front") a character; both by default. */
+  layer?: "back" | "front";
   /** Stretch to cover the parent box (keeps pixels square-ish via nearest-neighbour scaling). */
   fill?: boolean;
   className?: string;
@@ -21,7 +23,7 @@ interface Props {
 }
 
 /** Plays a pixelfx effect on a canvas. Pauses off-screen; shows one still frame for reduced motion. */
-export default function PixelFx({ effect, scale = 2, crop, options, speed = 1, fill, className, label }: Props) {
+export default function PixelFx({ effect, scale = 2, crop, options, speed = 1, layer, fill, className, label }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [fw, fh] = effect.meta.size;
   const [cx, cy, cw, ch] = crop ?? [0, 0, fw, fh];
@@ -39,7 +41,7 @@ export default function PixelFx({ effect, scale = 2, crop, options, speed = 1, f
 
     const paint = () => {
       clearFrame(frame);
-      fx.draw(frame);
+      fx.draw(frame, layer);
       composite(frame, img.data, null);
       ctx.clearRect(0, 0, cw, ch);
       ctx.putImageData(img, -cx, -cy, cx, cy, cw, ch);
@@ -79,7 +81,7 @@ export default function PixelFx({ effect, scale = 2, crop, options, speed = 1, f
       cancelAnimationFrame(raf);
       io.disconnect();
     };
-  }, [effect, fw, fh, cx, cy, cw, ch, optionsKey, speed]);
+  }, [effect, fw, fh, cx, cy, cw, ch, optionsKey, speed, layer]);
 
   return (
     <canvas
