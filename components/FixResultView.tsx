@@ -20,7 +20,7 @@ export default function FixResultView({ result }: { result: FixResult }) {
   return (
     <div className="space-y-7">
       <section>
-        <p className="leading-relaxed text-zinc-200">{result.summary || "Review complete."}</p>
+        <p className="leading-relaxed text-body">{result.summary || "Review complete."}</p>
         <div className="chrome mt-3 flex flex-wrap gap-1.5">
           {(Object.keys(counts) as Severity[]).map((s) =>
             counts[s] ? (
@@ -36,7 +36,7 @@ export default function FixResultView({ result }: { result: FixResult }) {
       <section>
         <SectionLabel>what was wrong · {result.issues.length}</SectionLabel>
         {result.issues.length === 0 ? (
-          <p className="text-zinc-300">No problems found. Your code looks correct.</p>
+          <p className="text-soft">No problems found. Your code looks correct.</p>
         ) : (
           <ol className="space-y-2">
             {result.issues.map((issue, idx) => (
@@ -55,9 +55,9 @@ export default function FixResultView({ result }: { result: FixResult }) {
                 </div>
                 <dl className="grid gap-2 text-sm sm:grid-cols-[72px_1fr]">
                   <dt className="chrome pt-1 text-[11px] text-quiet">problem</dt>
-                  <dd className="text-zinc-200">{issue.problem}</dd>
+                  <dd className="text-body">{issue.problem}</dd>
                   <dt className="chrome pt-1 text-[11px] text-quiet">why</dt>
-                  <dd className="text-zinc-400">{issue.why}</dd>
+                  <dd className="text-soft">{issue.why}</dd>
                   <dt className="chrome pt-1 text-[11px] text-quiet">fix</dt>
                   <dd className="text-good">{issue.fix}</dd>
                 </dl>

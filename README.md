@@ -1,6 +1,8 @@
-# Debuggr: fix code, ask documents
+# Docket: read it, quote it
 
-A pixel-art chatbot on **Groq** with two modes.
+A pixel-art chatbot on **Groq** with two modes, in light or dark.
+
+Watch the demo: [`demo/docket-demo.mp4`](demo/docket-demo.mp4). It was recorded with Playwright by `demo/record.mjs`, using `demo/remote-work-policy.pdf` as the sample document.
 
 ## Ask a document
 
@@ -31,7 +33,7 @@ npm run dev
 
 Get a key at https://console.groq.com/keys. Change the model with `GROQ_MODEL` (default `openai/gpt-oss-120b`).
 
-The pixel effects (orb, shooting stars) come from [pixelfx](https://github.com/patch-gg/pixelfx) (MIT).
+The pixel effects (petals, shooting stars) come from [pixelfx](https://github.com/patch-gg/pixelfx) (MIT).
 
 ## Structure (App Router, file-based routing)
 
@@ -51,6 +53,7 @@ components/
   AnswerView.tsx       answer + supporting quotes
   CodeBlock.tsx        line-numbered code with copy + highlight
   PixelFx.tsx          plays a pixelfx effect on a canvas
+  DocketMark.tsx       the pixel-art page logo
   landing/pixels.tsx   pixel clouds, trees, hearts (SVG, server-rendered)
   landing/Fx.tsx       picks pixelfx effects by name for server components
 lib/doc.ts             chunking + BM25 retrieval, quote matching

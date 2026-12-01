@@ -95,7 +95,7 @@ export default function Composer({
             value={context}
             onChange={(e) => setContext(e.target.value)}
             placeholder="What should this code do? Or paste the error message you got…"
-            className="mb-2 w-full border border-line bg-ground px-3 py-2 text-sm text-zinc-200 placeholder:text-dim focus:border-quiet focus:outline-none"
+            className="mb-2 w-full border border-line bg-ground px-3 py-2 text-sm text-body placeholder:text-dim focus:border-quiet focus:outline-none"
           />
         )}
 

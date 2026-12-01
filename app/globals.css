@@ -6,35 +6,75 @@
   --font-sans: var(--font-funnel-sans);
   --font-mono: var(--font-red-hat-mono);
   --font-display: var(--font-pixelify);
+  --font-round: var(--font-fredoka);
 
-  --color-ground: #000000;
-  --color-panel: #0d0d0f;
-  --color-stage: #15131d;
-  --color-ink: #ffffff;
-  --color-quiet: #999999;
-  --color-dim: #5c5c66;
-  --color-line: #333333;
-  --color-accent: #b18cff;
-  --color-good: #7dff9b;
-  --color-warn: #ffd166;
-  --color-bad: #ff6b8b;
-  --color-info: #6bd3ff;
+  --color-ground: var(--ground);
+  --color-panel: var(--panel);
+  --color-stage: var(--stage);
+  --color-ink: var(--ink);
+  --color-body: var(--body);
+  --color-soft: var(--soft);
+  --color-quiet: var(--quiet);
+  --color-dim: var(--dim);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-info: var(--info);
+}
+
+/* Dark is the default; the chat sets data-theme="light" on its root to switch. */
+:root {
+  --ground: #000000;
+  --panel: #0d0d0f;
+  --stage: #15131d;
+  --ink: #ffffff;
+  --body: #e4e4e7;
+  --soft: #a1a1aa;
+  --quiet: #999999;
+  --dim: #7c7c88;
+  --line: #333333;
+  --accent: #b18cff;
+  --good: #7dff9b;
+  --warn: #ffd166;
+  --bad: #ff6b8b;
+  --info: #6bd3ff;
+}
+
+/* Light: warm paper and plum ink, in the landing page's palette. */
+[data-theme="light"] {
+  color-scheme: light;
+  --ground: #fbf6f2;
+  --panel: #ffffff;
+  --stage: #f3eaf3;
+  --ink: #1d1530;
+  --body: #2c2340;
+  --soft: #5a5070;
+  --quiet: #75698a;
+  --dim: #776b8c;
+  --line: #e2d6e2;
+  --accent: #c2306a;
+  --good: #13834a;
+  --warn: #a86500;
+  --bad: #d0315e;
+  --info: #1f78b0;
 }
 
 html {
   color-scheme: dark;
-  background: var(--color-ground);
+  background: var(--ground);
 }
 
 body {
-  background: var(--color-ground);
-  color: var(--color-ink);
+  background: var(--ground);
+  color: var(--ink);
   font: 400 15px/1.55 var(--font-funnel-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -51,7 +91,7 @@ canvas.pixel {
 
 /* A chip / button. aria-pressed inverts it, as in the gallery. */
 .chip {
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--line);
   background: transparent;
   padding: 7px 10px;
   cursor: pointer;
@@ -59,12 +99,12 @@ canvas.pixel {
   transition: border-color 0.1s, background 0.1s, color 0.1s;
 }
 .chip:hover:not(:disabled) {
-  border-color: var(--color-quiet);
+  border-color: var(--quiet);
 }
 .chip[aria-pressed="true"] {
-  background: var(--color-ink);
-  color: var(--color-ground);
-  border-color: var(--color-ink);
+  background: var(--ink);
+  color: var(--ground);
+  border-color: var(--ink);
 }
 .chip:disabled {
   opacity: 0.35;
@@ -73,18 +113,18 @@ canvas.pixel {
 
 /* The one primary action: solid, with a hard pixel shadow that the press pushes into. */
 .chip-primary {
-  background: var(--color-ink);
-  color: var(--color-ground);
-  border-color: var(--color-ink);
-  box-shadow: 3px 3px 0 var(--color-accent);
+  background: var(--ink);
+  color: var(--ground);
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0 var(--accent);
   transition: transform 0.06s, box-shadow 0.06s;
 }
 .chip-primary:hover:not(:disabled) {
-  border-color: var(--color-ink);
+  border-color: var(--ink);
 }
 .chip-primary:active:not(:disabled) {
   transform: translate(3px, 3px);
-  box-shadow: 0 0 0 var(--color-accent);
+  box-shadow: 0 0 0 var(--accent);
 }
 
 /* Stepped "pixel" corners on a panel, cut with a clip-path so borders stay 1px crisp. */
@@ -127,4 +167,26 @@ canvas.pixel {
 
 @media (prefers-reduced-motion: reduce) {
   .step-in, .cursor-blink::after { animation: none; }
+}
+
+/* A two-step bob, like an idle sprite. */
+@keyframes bob {
+  50% { transform: translateY(-4px); }
+}
+.bob {
+  animation: bob 1.2s steps(1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bob { animation: none; }
+}
+
+/* Touch screens: at least 44px tall hit targets for buttons and chips. */
+@media (pointer: coarse) {
+  .chip, button { min-height: 44px; }
+}
+
+/* Pixelify Sans has an "fi" ligature that reads as "A" ("fix" → "Ax"), so ligatures are off for it. */
+.font-display {
+  font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "clig" 0;
 }

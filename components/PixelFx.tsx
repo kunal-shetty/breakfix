@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { clearFrame, composite, createFrame, createFx, type FxModule } from "pixelfx";
 
 interface Props {
-  /** An effect module, e.g. `import * as orb from "pixelfx/fx/arcane/arcane-orb"`. */
+  /** An effect module, e.g. `import * as rain from "pixelfx/fx/weather/rain"`. */
   effect: FxModule;
   /** Whole-number upscale, so every effect pixel stays a crisp square. */
   scale?: number;

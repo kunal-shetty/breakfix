@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { groupByDate, modeOf, sessionMatches, type Session } from "@/lib/sessions";
-import Orb from "./Orb";
+import DocketMark from "./DocketMark";
 import { BookIcon, BugIcon, FileTextIcon, PlusIcon, SearchIcon, SidebarIcon, TrashIcon } from "./icons";
 
 interface Props {
@@ -28,10 +28,8 @@ export default function Sidebar({ sessions, activeId, onSelect, onNew, onDelete,
     <aside className="flex h-full w-[272px] shrink-0 flex-col border-r border-line bg-ground px-3 py-4">
       <div className="mb-5 flex items-center justify-between px-1">
         <Link href="/" title="Home" className="flex items-center gap-2">
-          <div className="h-[44px] w-[44px] overflow-hidden">
-            <Orb />
-          </div>
-          <span className="font-display text-[26px] leading-none">debuggr.</span>
+          <DocketMark scale={2} />
+          <span className="font-display text-[26px] leading-none">Docket</span>
         </Link>
         <button onClick={onCollapse} title="Collapse sidebar" className="p-1.5 text-quiet hover:text-ink">
           <SidebarIcon width={18} height={18} />
@@ -75,8 +73,8 @@ export default function Sidebar({ sessions, activeId, onSelect, onNew, onDelete,
                       onClick={() => onSelect(s.id)}
                       className={`flex w-full items-center gap-2 border-l-2 px-2 py-1.5 pr-8 text-left text-[13px] transition ${
                         s.id === activeId
-                          ? "border-accent bg-white/[0.06] text-ink"
-                          : "border-transparent text-quiet hover:bg-white/[0.03] hover:text-ink"
+                          ? "border-accent bg-ink/[0.06] text-ink"
+                          : "border-transparent text-quiet hover:bg-ink/[0.03] hover:text-ink"
                       }`}
                     >
                       <Icon width={13} height={13} className="shrink-0 opacity-70" />
@@ -98,10 +96,7 @@ export default function Sidebar({ sessions, activeId, onSelect, onNew, onDelete,
       </div>
 
       <p className="chrome mt-3 border-t border-line px-1 pt-3 text-[11px] leading-relaxed text-dim">
-        groq inference · effects by{" "}
-        <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noreferrer" className="underline hover:text-ink">
-          pixelfx
-        </a>
+        groq inference
       </p>
     </aside>
   );

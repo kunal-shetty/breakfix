@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import * as cherryBlossoms from "pixelfx/fx/weather/cherry-blossoms";
 import * as shootingStars from "pixelfx/fx/weather/shooting-stars";
 import type { AskResult, AskTurn, ExtractResult, FixResult } from "@/lib/types";
 import {
@@ -20,10 +21,13 @@ import CodeBlock from "./CodeBlock";
 import Composer from "./Composer";
 import DocComposer from "./DocComposer";
 import FixResultView from "./FixResultView";
-import Orb from "./Orb";
+import DocketMark from "./DocketMark";
 import PixelFx from "./PixelFx";
 import Sidebar from "./Sidebar";
-import { BugIcon, DownloadIcon, FileTextIcon, LoopIcon, SearchIcon, SidebarIcon, ZapIcon } from "./icons";
+import { BugIcon, DownloadIcon, FileTextIcon, LoopIcon, MoonIcon, SearchIcon, SidebarIcon, SunIcon, ZapIcon } from "./icons";
+
+type Theme = "dark" | "light";
+const THEME_KEY = "docket.theme";
 
 interface Card {
   icon: React.ReactNode;
@@ -101,6 +105,7 @@ export default function Chat() {
   const [hydrated, setHydrated] = useState(false);
   const [storageFull, setStorageFull] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [theme, setTheme] = useState<Theme>("dark");
   const [newMode, setNewMode] = useState<Mode>("fix");
   // fix mode inputs
   const [code, setCode] = useState("");
@@ -120,6 +125,14 @@ export default function Chat() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage
     setSessions(loadSessions());
     setHydrated(true);
+    const saved = localStorage.getItem(THEME_KEY);
+    setTheme(
+      saved === "light" || saved === "dark"
+        ? saved
+        : window.matchMedia("(prefers-color-scheme: light)").matches
+          ? "light"
+          : "dark",
+    );
     if (window.innerWidth < 768) setSidebarOpen(false);
   }, []);
 
@@ -227,6 +240,12 @@ export default function Chat() {
     }
   }
 
+  function toggleTheme() {
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    localStorage.setItem(THEME_KEY, next);
+  }
+
   function newChat(m: Mode = mode) {
     setActiveId(null);
     setNewMode(m);
@@ -293,7 +312,7 @@ export default function Chat() {
     );
 
   return (
-    <div className="flex h-dvh bg-ground text-ink">
+    <div data-theme={theme} className="flex h-dvh bg-ground text-ink">
       {sidebarOpen && (
         <>
           <div className="fixed inset-0 z-30 bg-black/70 md:hidden" onClick={() => setSidebarOpen(false)} />
@@ -343,6 +362,14 @@ export default function Chat() {
           </div>
 
           <div className="ml-auto flex items-center gap-1.5">
+            <button
+              onClick={toggleTheme}
+              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="chip flex items-center"
+            >
+              {theme === "dark" ? <SunIcon width={14} height={14} /> : <MoonIcon width={14} height={14} />}
+            </button>
             {active && (
               <>
                 <button onClick={exportChat} className="chip flex items-center gap-1.5">
@@ -366,12 +393,28 @@ export default function Chat() {
           /* Hero */
           <div className="relative flex flex-1 flex-col items-center overflow-y-auto px-4 pb-8 sm:px-6">
             <div className="pointer-events-none absolute inset-x-0 top-0 h-[360px] overflow-hidden opacity-60 [mask-image:linear-gradient(to_bottom,black_40%,transparent)]">
-              <PixelFx effect={shootingStars} fill />
+              {theme === "dark" ? (
+                <PixelFx effect={shootingStars} fill />
+              ) : (
+                <div className="flex justify-center">
+                  {[3, 7].map((seed) => (
+                    <PixelFx
+                      key={seed}
+                      effect={cherryBlossoms}
+                      layer="front"
+                      scale={3}
+                      crop={[0, 40, 320, 140]}
+                      className="shrink-0"
+                      options={{ seed }}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="relative flex w-full max-w-[720px] flex-1 flex-col justify-center py-6">
               <div className="step-in mb-6 flex flex-col items-center text-center">
-                <Orb variant="hero" />
+                <DocketMark scale={7} className="bob mb-6" label="Docket" />
                 <h1 className="font-display text-[34px] leading-tight sm:text-[46px]">
                   {mode === "fix" ? "What code can I fix?" : "Ask your document."}
                 </h1>
@@ -435,7 +478,7 @@ export default function Chat() {
                     return (
                       <div key={m.id} className="step-in ml-auto max-w-[92%] space-y-2">
                         {m.context && (
-                          <p className="ml-auto w-fit border border-line bg-stage px-4 py-2.5 text-sm text-zinc-100">
+                          <p className="ml-auto w-fit border border-line bg-stage px-4 py-2.5 text-sm text-body">
                             {m.context}
                           </p>
                         )}
@@ -452,7 +495,7 @@ export default function Chat() {
                     return (
                       <p
                         key={m.id}
-                        className="step-in ml-auto w-fit max-w-[85%] border border-line bg-stage px-4 py-2.5 whitespace-pre-wrap text-zinc-100"
+                        className="step-in ml-auto w-fit max-w-[85%] border border-line bg-stage px-4 py-2.5 whitespace-pre-wrap text-body"
                       >
                         {m.text}
                       </p>
@@ -467,9 +510,7 @@ export default function Chat() {
                   }
                   return (
                     <div key={m.id} className="step-in flex gap-3">
-                      <div className="-mt-2 h-[44px] w-[44px] shrink-0">
-                        <Orb />
-                      </div>
+                      <DocketMark scale={2} className="shrink-0" />
                       <div className="min-w-0 flex-1">
                         {m.role === "assistant" ? <FixResultView result={m.result} /> : <AnswerView result={m.result} />}
                       </div>
@@ -479,9 +520,7 @@ export default function Chat() {
 
                 {loading && (
                   <div className="step-in flex items-center gap-3">
-                    <div className="h-[40px] w-[40px] shrink-0">
-                      <Orb thinking />
-                    </div>
+                    <DocketMark scale={2} className="bob shrink-0" />
                     <span className="chrome cursor-blink text-quiet">
                       {mode === "fix" ? "analyzing your code" : "reading the document"}
                     </span>

@@ -42,7 +42,7 @@ export default function CodeBlock({ code, language, title, highlightLines = [], 
             className={`flex border-l-2 ${marked.has(i + 1) ? "border-bad bg-bad/10" : "border-transparent"}`}
           >
             <span className="w-11 shrink-0 pr-4 text-right text-dim select-none">{i + 1}</span>
-            <code className="pr-4 whitespace-pre text-zinc-200">{line || " "}</code>
+            <code className="pr-4 whitespace-pre text-body">{line || " "}</code>
           </div>
         ))}
       </pre>

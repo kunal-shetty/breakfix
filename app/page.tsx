@@ -1,9 +1,11 @@
 import Link from "next/link";
+import DocketMark from "@/components/DocketMark";
 import Fx from "@/components/landing/Fx";
 import { CloudBank, PixelBlob, PixelCloud, PixelHeart, PixelSparkle, PixelTree } from "@/components/landing/pixels";
 
 const PEACH = "#f4c3b8";
 const PLUM = "#5b3d8f";
+const INK = "#3d2766"; // text on peach: 7.9:1
 
 const STEPS = [
   { n: 1, title: "Drop in a document", body: "PDF, Word, Markdown or plain text, up to 15 MB." },
@@ -32,8 +34,8 @@ function Btn({ href, children, variant = "solid" }: { href: string; children: Re
       href={href}
       className={`px-corners chrome inline-flex items-center gap-2 px-6 py-3.5 text-[13px] uppercase transition active:translate-y-[3px] ${
         variant === "solid"
-          ? "bg-[#d9467a] text-white shadow-[0_3px_0_#9c2552] hover:bg-[#e4558a] active:shadow-none"
-          : "bg-white/15 text-white ring-2 ring-white/80 ring-inset hover:bg-white/25"
+          ? "bg-[#c2306a] text-white shadow-[0_3px_0_#7d1d44] hover:bg-[#d23d77] active:shadow-none"
+          : "text-[#3d2766] ring-2 ring-[#3d2766] ring-inset hover:bg-[#3d2766]/10"
       }`}
     >
       {children}
@@ -65,11 +67,9 @@ export default function Landing() {
         {/* nav */}
         <nav className="relative z-10 mx-auto flex max-w-[1180px] items-center gap-6 px-6 pt-6">
           <Link href="/" className="flex items-center gap-2">
-            <span className="block h-[44px] w-[44px] overflow-hidden">
-              <Fx name="arcaneOrb" scale={1} crop={[46, 30, 44, 44]} />
-            </span>
-            <span className="font-display text-[28px] leading-none text-white drop-shadow-[2px_2px_0_#5b3d8f]">
-              debuggr.
+            <DocketMark scale={2} />
+            <span className="font-display text-[28px] leading-none" style={{ color: INK }}>
+              Docket
             </span>
           </Link>
           <div className="chrome ml-auto hidden items-center gap-7 text-[12px] text-white/90 md:flex">
@@ -85,19 +85,22 @@ export default function Landing() {
           </Link>
         </nav>
 
-        {/* headline + orb */}
+        {/* headline + floating page */}
         <div className="relative mx-auto mt-10 grid max-w-[1180px] items-center gap-10 px-6 md:mt-16 md:grid-cols-[1.1fr_1fr]">
           <div className="relative min-w-0">
             <PixelHeart className="absolute -top-8 left-[38%] w-6" />
             <PixelSparkle className="absolute top-10 -left-4 w-4 opacity-80" />
-            <h1 className="font-display text-[64px] leading-[0.92] font-bold text-white drop-shadow-[4px_4px_0_rgba(91,61,143,0.35)] sm:text-[96px] lg:text-[116px]">
-              Ask
+            <h1
+              className="font-round text-[64px] leading-[0.95] font-bold tracking-tight drop-shadow-[0_4px_0_rgba(255,255,255,0.45)] sm:text-[92px] lg:text-[108px]"
+              style={{ color: INK }}
+            >
+              Read it.
               <br />
-              your docs.
+              <span className="text-[#c2306a]">Quote it.</span>
             </h1>
-            <p className="mt-6 max-w-[440px] text-[18px] leading-relaxed font-medium text-white">
-              A pixel-sized chatbot that answers <b>only</b> from the file you give it, and fixes your broken code
-              while it&apos;s at it.
+            <p className="mt-6 max-w-[440px] text-[18px] leading-relaxed font-medium" style={{ color: INK }}>
+              Hand Docket a file and ask away. Every answer comes <b>only</b> from your document, quoted back
+              word for word. Broken code? It fixes that too.
             </p>
             <div className="mt-9 flex flex-wrap gap-4">
               <Btn href="/chat">start chatting</Btn>
@@ -109,19 +112,17 @@ export default function Landing() {
             {/* thought bubble */}
             <div className="absolute -top-6 right-2 z-10 w-[170px] sm:right-6 sm:w-[210px]">
               <PixelCloud className="w-full drop-shadow-[0_6px_0_rgba(74,48,120,0.25)]" />
-              <span className="absolute inset-0 flex items-center justify-center pb-1 font-display text-[17px] text-[#5b3d8f]">
+              <span className="absolute inset-0 flex items-center justify-center pb-1 font-round text-[17px] font-semibold text-[#5b3d8f]">
                 is it in the doc?
               </span>
               <span className="absolute -bottom-4 left-10 block h-4 w-4 bg-white" />
               <span className="absolute -bottom-8 left-6 block h-2.5 w-2.5 bg-white" />
             </div>
-            <div className="mt-16 drop-shadow-[0_18px_30px_rgba(40,20,80,0.45)]">
-              <div className="sm:hidden">
-                <Fx name="arcaneOrb" scale={2} label="A glowing pixel-art orb" />
-              </div>
-              <div className="hidden sm:block">
-                <Fx name="arcaneOrb" scale={3} label="A glowing pixel-art orb" />
-              </div>
+            <div className="relative mt-28 mb-10 drop-shadow-[0_18px_0_rgba(40,20,80,0.35)]">
+              <DocketMark scale={10} className="absolute -top-6 -left-14 rotate-[-8deg] opacity-80 sm:hidden" />
+              <DocketMark scale={14} className="absolute -top-8 -left-20 hidden rotate-[-8deg] opacity-80 sm:block" />
+              <DocketMark scale={10} className="bob relative sm:hidden" label="A pixel-art document" />
+              <DocketMark scale={14} className="bob relative hidden sm:block" label="A pixel-art document" />
             </div>
           </div>
         </div>
@@ -136,7 +137,7 @@ export default function Landing() {
               scale={4}
               crop={[0, 40, 320, 140]}
               className="shrink-0"
-              options={{ seed, palette: ["#9c2552", "#d9467a", "#f58bb0", "#ffc2d6", "#ffe6ef", "#ffffff"] }}
+              options={{ seed, palette: ["#7d1d44", "#c2306a", "#f58bb0", "#ffc2d6", "#ffe6ef", "#ffffff"] }}
             />
           ))}
         </div>
@@ -151,23 +152,23 @@ export default function Landing() {
       <section id="how" className="relative bg-white px-6 pt-6 pb-24">
         <div className="mx-auto max-w-[1000px]">
           <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
-            <div className="flex h-[120px] w-[120px] shrink-0 items-center justify-center rounded-full bg-[#2a1c45] shadow-[0_0_0_8px_#f6e6ef]">
-              <Fx name="arcaneOrb" scale={2} crop={[46, 30, 44, 44]} />
+            <div className="flex h-[120px] w-[120px] shrink-0 items-center justify-center rounded-full bg-[#fbeff3] shadow-[0_0_0_8px_#f6e6ef]">
+              <DocketMark scale={4} className="ml-2" />
             </div>
             <blockquote className="max-w-[460px] pt-4 text-center font-display text-[28px] leading-tight text-[#5b3d8f] sm:text-left">
-              <span className="text-[#d9467a]">“</span>To get answers from your own files, it&apos;s as simple as:
+              <span className="text-[#c2306a]">“</span>To get answers from your own files, it&apos;s as simple as:
             </blockquote>
           </div>
 
           <ol className="mt-14 grid gap-10 sm:grid-cols-3">
             {STEPS.map((s, i) => (
               <li key={s.n} className="flex items-start gap-4" style={{ marginTop: `${[24, 0, 48][i]}px` }}>
-                <span className="px-corners flex h-12 w-12 shrink-0 items-center justify-center bg-[#f6e6ef] font-display text-[22px] text-[#d9467a]">
+                <span className="px-corners flex h-12 w-12 shrink-0 items-center justify-center bg-[#f6e6ef] font-display text-[22px] text-[#c2306a]">
                   {s.n}
                 </span>
                 <div>
                   <h3 className="font-display text-[21px] text-[#5b3d8f]">{s.title}</h3>
-                  <p className="mt-1 text-[15px] leading-relaxed text-[#8a6f8f]">{s.body}</p>
+                  <p className="mt-1 text-[15px] leading-relaxed text-[#74587a]">{s.body}</p>
                 </div>
               </li>
             ))}
@@ -179,7 +180,7 @@ export default function Landing() {
       <section id="modes" className="bg-white px-6 pb-28">
         <div className="mx-auto max-w-[1100px] text-center">
           <h2 className="font-display text-[44px] text-[#5b3d8f] sm:text-[56px]">Two modes</h2>
-          <p className="mx-auto mt-2 max-w-[460px] text-[16px] font-medium text-[#d9467a]">
+          <p className="mx-auto mt-2 max-w-[460px] text-[16px] font-medium text-[#c2306a]">
             One chat window. Switch between them from the top bar, and every chat is saved in your browser.
           </p>
 
@@ -205,12 +206,12 @@ export default function Landing() {
                   <Fx name={m.fx} scale={2} />
                 </div>
                 <div className="p-6">
-                  <span className="chrome bg-[#d9467a] px-2 py-1 text-[11px] text-white uppercase">{m.tag}</span>
+                  <span className="chrome bg-[#c2306a] px-2 py-1 text-[11px] text-white uppercase">{m.tag}</span>
                   <h3 className="mt-4 font-display text-[28px] leading-tight text-[#5b3d8f]">{m.title}</h3>
                   <ul className="mt-4 space-y-2 text-[15px] text-[#6f5a7a]">
                     {m.points.map((p) => (
                       <li key={p} className="flex items-start gap-3">
-                        <PixelSparkle className="mt-1.5 w-3 shrink-0" fill="#d9467a" />
+                        <PixelSparkle className="mt-1.5 w-3 shrink-0" fill="#c2306a" />
                         {p}
                       </li>
                     ))}
@@ -248,21 +249,18 @@ export default function Landing() {
       <section className="relative isolate overflow-hidden px-6 pt-24 pb-16 text-center" style={{ background: PEACH }}>
         <PixelCloud className="absolute top-10 left-[6%] w-[160px] opacity-90" />
         <PixelCloud className="absolute top-24 right-[8%] w-[120px] opacity-80" />
-        <PixelHeart className="mx-auto mb-6 w-8" fill="#d9467a" />
-        <h2 className="font-display text-[48px] leading-tight text-white drop-shadow-[3px_3px_0_rgba(91,61,143,0.35)] sm:text-[64px]">
+        <PixelHeart className="mx-auto mb-6 w-8" fill="#c2306a" />
+        <h2 className="font-display text-[48px] leading-tight sm:text-[64px]" style={{ color: INK }}>
           Got a document?
         </h2>
-        <p className="mx-auto mt-3 max-w-[420px] text-[17px] font-medium text-white">
+        <p className="mx-auto mt-3 max-w-[420px] text-[17px] font-medium" style={{ color: INK }}>
           Drop it in and start asking. Nothing to install, no account.
         </p>
         <div className="mt-9 flex justify-center">
           <Btn href="/chat">start chatting</Btn>
         </div>
-        <footer className="chrome mt-24 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] text-white/85">
-          <span>debuggr. · llm on groq</span>
-          <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noreferrer" className="underline hover:text-white">
-            pixel effects by pixelfx
-          </a>
+        <footer className="chrome mt-24 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[12px]" style={{ color: INK }}>
+          <span>Docket · llm on groq</span>
         </footer>
       </section>
     </div>
