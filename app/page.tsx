@@ -1,15 +1,12 @@
 import Link from "next/link";
 import DocketMark from "@/components/DocketMark";
 import Fx from "@/components/landing/Fx";
-import { CloudBank, PixelBlob, PixelCloud, PixelHeart, PixelSparkle, PixelTree } from "@/components/landing/pixels";
+import { CloudBank, PixelBlob, PixelCloud, PixelHeart, PixelTree } from "@/components/landing/pixels";
 
 const PEACH = "#f4c3b8";
 const PLUM = "#5b3d8f";
 const NIGHT = "#22163a";
 const INK = "#3d2766"; // text on peach: 7.9:1
-const PINK = "#c2306a";
-// Soft neon glow for the hero headline, after the reference's glowing lettering.
-const GLOW = "0 0 2px rgba(255,255,255,0.9), 0 0 14px rgba(194,48,106,0.45), 0 0 34px rgba(91,61,143,0.35)";
 const MAUVE = "#74587a"; // body text on white: 6.1:1
 
 const STATS = [
@@ -130,8 +127,9 @@ export default function Landing() {
     <div id="top" className="overflow-x-hidden scroll-smooth" style={{ background: PEACH }}>
       {/* ───────────── Hero ───────────── */}
       <section className="relative isolate min-h-[max(820px,min(100svh,980px))] overflow-hidden pb-40">
-        {/* plum night sky, top right, with live shooting stars */}
-        <div className="absolute -top-24 -right-40 -z-10 h-[760px] w-[1100px] max-w-none sm:-right-24">
+        {/* plum night sky with live shooting stars. Sized to the window so it never slides under the
+            headline: top right beside the text on wider screens, behind the floating page when stacked. */}
+        <div className="absolute top-[46%] -right-[24vw] -z-10 aspect-[110/76] w-[150vw] max-w-none md:-top-24 md:-right-24 md:w-[64vw] md:max-w-[1100px]">
           <PixelBlob
             w={110}
             h={76}
@@ -154,7 +152,7 @@ export default function Landing() {
               Docket
             </span>
           </Link>
-          <div className="chrome ml-auto hidden items-center gap-7 text-[12px] text-white/90 md:flex">
+          <div className="chrome px-corners ml-auto hidden items-center gap-6 bg-[#5b3d8f] px-5 py-2.5 text-[12px] text-white/90 md:flex">
             <a href="#how" className="hover:text-white">how it works</a>
             <a href="#demo" className="hover:text-white">demo</a>
             <a href="#uses" className="hover:text-white">use cases</a>
@@ -168,20 +166,19 @@ export default function Landing() {
           </Link>
         </nav>
 
-        {/* headline + floating page */}
+        {/* pitch + floating page */}
         <div className="relative mx-auto mt-10 grid max-w-[1180px] items-center gap-10 px-6 md:mt-16 md:grid-cols-[1.15fr_1fr]">
           <div className="relative min-w-0">
-            <PixelHeart className="absolute -top-8 left-[44%] w-6" />
-            <PixelSparkle className="absolute top-10 -left-4 w-4 opacity-80" />
+            {/* Same typeface as the description under it (Funnel Sans), just bigger and bolder. */}
             <h1
-              className="font-wide text-[44px] leading-[1.12] font-extralight tracking-[0.04em] uppercase sm:text-[64px] lg:text-[74px]"
-              style={{ color: INK, textShadow: GLOW }}
+              className="font-sans text-[56px] leading-[0.98] font-extrabold tracking-[-0.03em] sm:text-[80px] lg:text-[96px]"
+              style={{ color: INK }}
             >
               Read it.
               <br />
-              <span style={{ color: PINK }}>Quote it.</span>
+              <span className="text-[#c2306a]">Quote it.</span>
             </h1>
-            <p className="mt-7 max-w-[460px] text-[17px] leading-relaxed font-medium" style={{ color: INK }}>
+            <p className="mt-7 max-w-[460px] text-[19px] leading-relaxed font-medium" style={{ color: INK }}>
               Hand Docket any document and ask away. Every answer comes <b>only</b> from your file, quoted back word
               for word, and it jumps to the page it came from.
             </p>
