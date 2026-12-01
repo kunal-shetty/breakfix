@@ -138,19 +138,8 @@ export default function Landing() {
       </section>
 
       {/* ───────────── Stats ───────────── */}
-      <section className="bg-white px-6 pt-20 pb-16 sm:pt-28">
-        <dl className="mx-auto grid max-w-[1000px] grid-cols-2 gap-3 md:grid-cols-4">
-          {STATS.map((s) => (
-            <div key={s.label} className="px-corners bg-[#fbeff3] px-5 py-6 text-center">
-              <dt className="sr-only">{s.label}</dt>
-              <dd>
-                <span className="block font-display text-[40px] leading-none text-[#5b3d8f]">{s.value}</span>
-                <span className="chrome mt-2 block text-[12px] text-[#c2306a] uppercase">{s.label}</span>
-                <span className="mt-1 block text-[13px] text-[#74587a]">{s.note}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
+      <section className="bg-white px-6 pt-12">
+       
       </section>
 
       {/* ───────────── How it works ───────────── */}
