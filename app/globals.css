@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+/* Pixel theme, after the pixelfx gallery: one black play field, square corners, 1px lines,
+   pixel display type, mono chrome, live pixel-art effects. */
+@theme inline {
+  --font-sans: var(--font-funnel-sans);
+  --font-mono: var(--font-red-hat-mono);
+  --font-display: var(--font-pixelify);
+
+  --color-ground: #000000;
+  --color-panel: #0d0d0f;
+  --color-stage: #15131d;
+  --color-ink: #ffffff;
+  --color-quiet: #999999;
+  --color-dim: #5c5c66;
+  --color-line: #333333;
+  --color-accent: #b18cff;
+  --color-good: #7dff9b;
+  --color-warn: #ffd166;
+  --color-bad: #ff6b8b;
+  --color-info: #6bd3ff;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--color-ground);
+}
+
+body {
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font: 400 15px/1.55 var(--font-funnel-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+canvas.pixel {
+  image-rendering: pixelated;
+  display: block;
+}
+
+/* UI chrome: mono, small, tracked out, like the gallery's chips and buttons */
+.chrome {
+  font: 500 12px/1 var(--font-red-hat-mono), ui-monospace, monospace;
+  letter-spacing: 0.04em;
+}
+
+/* A chip / button. aria-pressed inverts it, as in the gallery. */
+.chip {
+  border: 1px solid var(--color-line);
+  background: transparent;
+  padding: 7px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.1s, background 0.1s, color 0.1s;
+}
+.chip:hover:not(:disabled) {
+  border-color: var(--color-quiet);
+}
+.chip[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-ground);
+  border-color: var(--color-ink);
+}
+.chip:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* The one primary action: solid, with a hard pixel shadow that the press pushes into. */
+.chip-primary {
+  background: var(--color-ink);
+  color: var(--color-ground);
+  border-color: var(--color-ink);
+  box-shadow: 3px 3px 0 var(--color-accent);
+  transition: transform 0.06s, box-shadow 0.06s;
+}
+.chip-primary:hover:not(:disabled) {
+  border-color: var(--color-ink);
+}
+.chip-primary:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--color-accent);
+}
+
+/* Stepped "pixel" corners on a panel, cut with a clip-path so borders stay 1px crisp. */
+.px-corners {
+  clip-path: polygon(
+    0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%,
+    4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)
+  );
+}
+
+/* Blinking block cursor for "thinking" lines */
+@keyframes blink {
+  50% { opacity: 0; }
+}
+.cursor-blink::after {
+  content: "";
+  display: inline-block;
+  width: 0.6em;
+  height: 1em;
+  margin-left: 4px;
+  vertical-align: -0.15em;
+  background: currentColor;
+  animation: blink 1s steps(1) infinite;
+}
+
+/* Stepped entrance: snaps in over a few frames instead of easing, like a sprite. */
+@keyframes step-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.step-in {
+  animation: step-in 0.24s steps(3) backwards;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #333 transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-in, .cursor-blink::after { animation: none; }
+}
