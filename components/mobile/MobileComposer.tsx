@@ -121,7 +121,9 @@ export default function MobileComposer({ chat }: { chat: ChatState }) {
             data-tour="m-lang"
             value={chat.language}
             onChange={(e) => chat.setLanguage(e.target.value)}
-            className="chrome h-11 appearance-none border border-line bg-panel pr-8 pl-3 text-[14px] text-ink"
+            className="chrome h-11 appearance-none border border-line bg-panel pr-8 pl-3 text-ink"
+            // set inline: the .chrome class would otherwise force 12px, and iOS zooms into fields under 16px
+            style={{ fontSize: 16 }}
           >
             {LANGUAGES.map((l) => (
               <option key={l} value={l}>

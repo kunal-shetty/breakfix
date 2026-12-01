@@ -66,10 +66,10 @@ export default function MobileChat() {
           <button className={ICON_BTN} aria-label="Chat history" data-tour="m-history" onClick={() => setHistoryOpen(true)}>
             <ClockIcon width={20} height={20} />
           </button>
-          <a href="/mobile" className="flex min-h-11 flex-1 items-center gap-2 px-1" aria-label="Docket home">
+          <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-1">
             <DocketMark scale={1} />
             <span className="font-display truncate text-[20px]">{chat.active ? chat.active.title : "Docket"}</span>
-          </a>
+          </div>
           <TourButton onClick={() => setTourOpen(true)} className={ICON_BTN} />
           <button
             className={ICON_BTN}
