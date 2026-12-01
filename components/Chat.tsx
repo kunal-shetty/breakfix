@@ -1,22 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as cherryBlossoms from "pixelfx/fx/weather/cherry-blossoms";
 import * as shootingStars from "pixelfx/fx/weather/shooting-stars";
-import type { AskResult, AskTurn, ExtractResult, FixResult } from "@/lib/types";
-import {
-  loadSessions,
-  modeOf,
-  saveSessions,
-  sessionToMarkdown,
-  titleFrom,
-  uid,
-  type Message,
-  type Mode,
-  type Session,
-  type SessionDocument,
-} from "@/lib/sessions";
-import { indexDocument, locate, pageAt, splitPages, type Span } from "@/lib/locate";
+import { useChatState } from "@/lib/useChatState";
+import type { Mode } from "@/lib/sessions";
+import { DESKTOP_CHAT_TOUR } from "@/lib/tours";
+import Tour, { TourButton } from "./Tour";
 import AnswerView from "./AnswerView";
 import CodeBlock from "./CodeBlock";
 import Composer from "./Composer";
@@ -27,9 +17,6 @@ import DocViewer from "./DocViewer";
 import PixelFx from "./PixelFx";
 import Sidebar from "./Sidebar";
 import { BugIcon, DownloadIcon, FileTextIcon, LoopIcon, MoonIcon, SearchIcon, SidebarIcon, SunIcon, ZapIcon } from "./icons";
-
-type Theme = "dark" | "light";
-const THEME_KEY = "docket.theme";
 
 interface Card {
   icon: React.ReactNode;
@@ -102,240 +89,29 @@ const DOC_STEPS: Card[] = [
 ];
 
 export default function Chat() {
-  const [sessions, setSessions] = useState<Session[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [hydrated, setHydrated] = useState(false);
-  const [storageFull, setStorageFull] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [theme, setTheme] = useState<Theme>("dark");
-  const [newMode, setNewMode] = useState<Mode>("fix");
-  // fix mode inputs
-  const [code, setCode] = useState("");
-  const [context, setContext] = useState("");
-  const [language, setLanguage] = useState("auto");
-  // doc mode inputs
-  const [pendingDoc, setPendingDoc] = useState<SessionDocument | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [question, setQuestion] = useState("");
-
-  // document viewer
-  const [showDoc, setShowDoc] = useState(true);
-  const [viewAnswerId, setViewAnswerId] = useState<string | null>(null);
-  const [focus, setFocus] = useState<(Span & { key: number }) | null>(null);
-  const jumpSeq = useRef(0); // makes every jump a new focus, even to the same passage
-
-  const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [tourOpen, setTourOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const {
+    sessions, activeId, setActiveId, active, messages, storageFull, newChat, deleteSession, exportChat,
+    mode, theme, toggleTheme,
+    code, setCode, context, setContext, language, setLanguage, submitFix, highlightFor,
+    document, setPendingDoc, uploading, uploadError, attachDocument, question, setQuestion, submitQuestion,
+    showDoc, setShowDoc, pages, highlights, focus, jumpTo, sourceOf,
+    loading,
+  } = useChatState({ docOpenByDefault: () => window.innerWidth >= 1024 });
 
-  // Load saved chats once on the client.
+  // The sidebar starts closed on small screens.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from localStorage
-    setSessions(loadSessions());
-    setHydrated(true);
-    const saved = localStorage.getItem(THEME_KEY);
-    setTheme(
-      saved === "light" || saved === "dark"
-        ? saved
-        : window.matchMedia("(prefers-color-scheme: light)").matches
-          ? "light"
-          : "dark",
-    );
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the window size
     if (window.innerWidth < 768) setSidebarOpen(false);
-    // On small screens the document opens as an overlay, so start with it closed.
-    if (window.innerWidth < 1024) setShowDoc(false);
-    // Deep links from the landing page: /chat?mode=doc or /chat?mode=fix
-    const linked = new URLSearchParams(window.location.search).get("mode");
-    if (linked === "doc" || linked === "fix") setNewMode(linked);
   }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reflects whether the browser accepted the save
-    if (hydrated) setStorageFull(!saveSessions(sessions));
-  }, [sessions, hydrated]);
-
-  const active = sessions.find((s) => s.id === activeId) ?? null;
-  const mode: Mode = active ? modeOf(active) : newMode;
-  const messages = useMemo(() => active?.messages ?? [], [active]);
-  const loading = loadingId !== null && loadingId === activeId;
-  const document = active ? (active.document ?? null) : pendingDoc;
-
-  // Where each answer's quotes live in the document, for the viewer.
-  const docText = mode === "doc" ? (document?.text ?? "") : "";
-  const docIndex = useMemo(() => indexDocument(docText), [docText]);
-  const pages = useMemo(() => splitPages(docText), [docText]);
-  const sourcesById = useMemo(() => {
-    const out = new Map<string, (Span & { page: number | null })[]>();
-    for (const m of messages) {
-      if (m.role !== "answer" || !m.result.answerable) continue;
-      out.set(
-        m.id,
-        m.result.quotes.map((q) => {
-          const span = locate(docIndex, q.text);
-          return span ? { ...span, page: pageAt(pages, span.start) } : null;
-        }).filter((x): x is Span & { page: number | null } => x !== null),
-      );
-    }
-    return out;
-  }, [messages, docIndex, pages]);
-  const lastAnswerId = [...messages].reverse().find((m) => m.role === "answer")?.id ?? null;
-
-  // When a new answer arrives (or a chat is opened), show where its first quote came from.
-  useEffect(() => {
-    if (!lastAnswerId) return;
-    const first = sourcesById.get(lastAnswerId)?.[0];
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- follows the newest answer
-    setViewAnswerId(lastAnswerId);
-    if (first) setFocus({ start: first.start, end: first.end, key: ++jumpSeq.current });
-    // sourcesById changes with every message; only a new answer should move the viewer
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lastAnswerId]);
-
-  function jumpTo(answerId: string, quoteIndex: number) {
-    const m = messages.find((x) => x.id === answerId);
-    if (!m || m.role !== "answer") return;
-    const span = locate(docIndex, m.result.quotes[quoteIndex].text);
-    if (!span) return;
-    setViewAnswerId(answerId);
-    setShowDoc(true);
-    setFocus({ ...span, key: ++jumpSeq.current });
-  }
-
-  const viewerOpen = mode === "doc" && !!document && showDoc;
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages.length, loading]);
 
-  function appendMessage(sessionId: string, msg: Message) {
-    setSessions((all) => all.map((s) => (s.id === sessionId ? { ...s, messages: [...s.messages, msg] } : s)));
-  }
-
-  /** Adds the user's message to the active chat, or starts a chat with it. Returns the chat id. */
-  function startOrAppend(userMsg: Message, title: string, extra: Partial<Session> = {}): string {
-    if (activeId) {
-      appendMessage(activeId, userMsg);
-      return activeId;
-    }
-    const id = uid();
-    setSessions((all) => [{ id, title, createdAt: Date.now(), mode, messages: [userMsg], ...extra }, ...all]);
-    setActiveId(id);
-    return id;
-  }
-
-  async function request<T>(sessionId: string, url: string, body: unknown, toMessage: (data: T) => Message) {
-    setLoadingId(sessionId);
-    try {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Something went wrong.");
-      appendMessage(sessionId, toMessage(data as T));
-    } catch (err) {
-      appendMessage(sessionId, { id: uid(), role: "error", text: (err as Error).message });
-    } finally {
-      setLoadingId(null);
-    }
-  }
-
-  async function submitFix() {
-    const trimmed = code.trim();
-    if (!trimmed || loadingId) return;
-    const sessionId = startOrAppend(
-      { id: uid(), role: "user", code: trimmed, language, context },
-      titleFrom(trimmed, context),
-    );
-    setCode("");
-    setContext("");
-    await request<FixResult>(sessionId, "/api/fix", { code: trimmed, language, context }, (result) => ({
-      id: uid(),
-      role: "assistant",
-      result,
-    }));
-  }
-
-  async function submitQuestion() {
-    const q = question.trim();
-    if (!q || !document || loadingId) return;
-
-    // Earlier Q&A pairs, so follow-up questions make sense.
-    const history: AskTurn[] = [];
-    messages.forEach((m, i) => {
-      const next = messages[i + 1];
-      if (m.role === "question" && next?.role === "answer") history.push({ question: m.text, answer: next.result.answer });
-    });
-
-    const sessionId = startOrAppend({ id: uid(), role: "question", text: q }, titleFrom(q), { document });
-    setQuestion("");
-    setPendingDoc(null);
-    await request<AskResult>(sessionId, "/api/ask", { document: document.text, question: q, history }, (result) => ({
-      id: uid(),
-      role: "answer",
-      result,
-    }));
-  }
-
-  async function attachDocument(file: File) {
-    setUploading(true);
-    setUploadError(null);
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      const res = await fetch("/api/extract", { method: "POST", body: form });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not read this file.");
-      const r = data as ExtractResult;
-      setPendingDoc({ name: r.name, text: r.text, truncated: r.truncated });
-    } catch (err) {
-      setUploadError((err as Error).message);
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  function toggleTheme() {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    localStorage.setItem(THEME_KEY, next);
-  }
-
-  function newChat(m: Mode = mode) {
-    setActiveId(null);
-    setNewMode(m);
-    setCode("");
-    setContext("");
-    setLanguage("auto");
-    setQuestion("");
-    setPendingDoc(null);
-    setUploadError(null);
-  }
-
-  function deleteSession(id: string) {
-    setSessions((all) => all.filter((s) => s.id !== id));
-    if (id === activeId) setActiveId(null);
-  }
-
-  function exportChat() {
-    if (!active) return;
-    const blob = new Blob([sessionToMarkdown(active)], { type: "text/markdown" });
-    const a = window.document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${active.title.replace(/[^\w-]+/g, "_").slice(0, 40) || "chat"}.md`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  }
-
-  // Lines flagged by the reply that follows each user message.
-  const highlightFor = new Map<string, number[]>();
-  messages.forEach((m, i) => {
-    const next = messages[i + 1];
-    if (m.role === "user" && next?.role === "assistant") {
-      highlightFor.set(m.id, next.result.issues.map((x) => x.line).filter((l): l is number => l !== null));
-    }
-  });
+  const viewerOpen = mode === "doc" && !!document && showDoc;
 
   const composer =
     mode === "fix" ? (
@@ -400,7 +176,7 @@ export default function Chat() {
               <SidebarIcon width={18} height={18} />
             </button>
           )}
-          <div className="flex gap-1.5" role="group" aria-label="Mode">
+          <div className="flex gap-1.5" role="group" aria-label="Mode" data-tour="modes">
             <button
               className="chip flex items-center gap-1.5"
               aria-pressed={mode === "fix"}
@@ -420,6 +196,7 @@ export default function Chat() {
           <div className="ml-auto flex items-center gap-1.5">
             {mode === "doc" && document && (
               <button
+                data-tour="doc-toggle"
                 onClick={() => setShowDoc((v) => !v)}
                 aria-pressed={showDoc}
                 title={showDoc ? "Hide document" : "Show document"}
@@ -428,7 +205,9 @@ export default function Chat() {
                 <FileTextIcon width={13} height={13} /> <span className="hidden sm:inline">document</span>
               </button>
             )}
+            <TourButton onClick={() => setTourOpen(true)} className="chip flex items-center" />
             <button
+              data-tour="theme"
               onClick={toggleTheme}
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
@@ -462,7 +241,7 @@ export default function Chat() {
               name={document.name}
               text={document.text}
               pages={pages}
-              highlights={(viewAnswerId && sourcesById.get(viewAnswerId)) || []}
+              highlights={highlights}
               focus={focus}
               onClose={() => setShowDoc(false)}
             />
@@ -509,7 +288,7 @@ export default function Chat() {
                 {composer}
               </div>
 
-              <div className="mt-4 grid gap-2 sm:grid-cols-3">
+              <div className="mt-4 grid gap-2 sm:grid-cols-3" data-tour={mode === "fix" ? "examples" : undefined}>
                 {(mode === "fix" ? EXAMPLES : DOC_STEPS).map((ex, i) => {
                   const inner = (
                     <>
@@ -597,10 +376,7 @@ export default function Chat() {
                         ) : (
                           <AnswerView
                             result={m.result}
-                            sources={m.result.quotes.map((q) => {
-                              const span = locate(docIndex, q.text);
-                              return span ? { page: pageAt(pages, span.start) } : null;
-                            })}
+                            sources={m.result.quotes.map((q) => sourceOf(q.text))}
                             onJump={(i) => jumpTo(m.id, i)}
                           />
                         )}
@@ -628,6 +404,18 @@ export default function Chat() {
         </div>
         </div>
       </main>
+      <Tour
+        steps={DESKTOP_CHAT_TOUR}
+        open={tourOpen}
+        onClose={() => setTourOpen(false)}
+        storageKey="docket.tour.desktop-chat"
+        onAutoStart={() => setTourOpen(true)}
+        // the sidebar holds some steps' buttons, so open it; switch modes only when no chat is open
+        onAction={(a) => {
+          setSidebarOpen(true);
+          if (!active && a.startsWith("mode:") && mode !== a.slice(5)) newChat(a.slice(5) as Mode);
+        }}
+      />
     </div>
   );
 }

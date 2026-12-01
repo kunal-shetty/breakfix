@@ -36,6 +36,7 @@ export function SendButton({ disabled, loading, onClick, title }: { disabled: bo
       onClick={onClick}
       disabled={disabled}
       title={title}
+      data-tour="send"
       className="chip chip-primary chrome flex h-9 items-center gap-2 px-3"
     >
       {loading ? <span className="cursor-blink">wait</span> : <><ArrowUpIcon /> send</>}
@@ -60,6 +61,8 @@ export default function Composer({
     <div className="w-full border border-line bg-panel transition focus-within:border-quiet">
       <div className="p-3 pb-2">
         <textarea
+          data-tour="composer"
+          aria-label="Code to fix"
           value={code}
           onChange={(e) => setCode(e.target.value)}
           onKeyDown={(e) => {
@@ -105,6 +108,7 @@ export default function Composer({
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
               aria-label="Language"
+              data-tour="lang"
               className="chip appearance-none bg-ground py-[7px] pr-7"
             >
               {LANGUAGES.map((l) => (
@@ -120,11 +124,12 @@ export default function Composer({
             onClick={() => setShowContext((v) => !v)}
             aria-pressed={showContext || !!context}
             title="Add context / error message"
+            data-tour="context"
             className="chip flex items-center gap-1.5"
           >
             <MessageIcon width={13} height={13} /> context
           </button>
-          <button type="button" onClick={() => fileRef.current?.click()} className="chip flex items-center gap-1.5">
+          <button type="button" data-tour="attach" onClick={() => fileRef.current?.click()} className="chip flex items-center gap-1.5">
             <PaperclipIcon width={13} height={13} /> file
           </button>
           <input
