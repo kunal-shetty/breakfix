@@ -1,8 +1,9 @@
-// Picks the model for each request. Heavy work (fixing larger code, questions over long documents)
-// goes to Gemini; small work goes to Groq, which is faster for short prompts. If the first choice is
+// Picks the model for each request: text of 200+ characters goes to Gemini, simple short prompts go
+// to Groq, which is faster for them. If the first choice is
 // missing, rate limited or failing, the other provider answers instead. Users only ever see a generic
 // message; which provider or key was used shows up in the server log, never in the response.
 
+import { GEMINI_MIN_CHARS } from "./aiConfig";
 import { GeminiFailure, geminiJson, hasGeminiKey } from "./gemini";
 import { GroqError, groqJson, hasGroqKey, type ChatMessage } from "./groq";
 
@@ -18,8 +19,10 @@ export class LLMError extends Error {
   }
 }
 
-// What counts as "heavy" is set in lib/aiConfig.ts.
-export { HEAVY_CODE_CHARS, HEAVY_DOC_CHARS } from "./aiConfig";
+/** "heavy" (Gemini) once the text reaches GEMINI_MIN_CHARS (lib/aiConfig.ts), "light" (Groq) below it. */
+export function weightFor(textChars: number): Weight {
+  return textChars >= GEMINI_MIN_CHARS ? "heavy" : "light";
+}
 
 export function hasAnyModel(): boolean {
   return hasGeminiKey() || hasGroqKey();

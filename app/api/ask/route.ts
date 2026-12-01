@@ -1,6 +1,6 @@
 import { normalizeForMatch, selectContext } from "@/lib/doc";
 import { DOC_CONTEXT_CHARS } from "@/lib/aiConfig";
-import { completeJson, hasAnyModel, HEAVY_DOC_CHARS, LLMError } from "@/lib/llm";
+import { completeJson, hasAnyModel, LLMError, weightFor } from "@/lib/llm";
 import { hasForeignLinks, leaksCanary, looksLikeOverride, makeCanary, makeFences, sanitize } from "@/lib/guard";
 import type { AskRequest, AskResult, DocQuote } from "@/lib/types";
 
@@ -119,7 +119,7 @@ export async function POST(request: Request) {
         { role: "system", content: systemPrompt(fences, canary) },
         { role: "user", content: userMessage },
       ],
-      { temperature: 0, weight: context.length > HEAVY_DOC_CHARS ? "heavy" : "light" },
+      { temperature: 0, weight: weightFor(question.length + context.length) },
     );
   } catch (err) {
     const e = err instanceof LLMError ? err : new LLMError("The AI service had a problem answering. Please try again.", 502);
