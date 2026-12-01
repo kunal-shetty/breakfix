@@ -7,6 +7,7 @@
   --font-mono: var(--font-red-hat-mono);
   --font-display: var(--font-pixelify);
   --font-round: var(--font-fredoka);
+  --font-wide: var(--font-lexend-exa);
 
   --color-ground: var(--ground);
   --color-panel: var(--panel);
@@ -190,3 +191,16 @@ canvas.pixel {
   font-variant-ligatures: none;
   font-feature-settings: "liga" 0, "clig" 0;
 }
+
+/* A passage the document viewer just jumped to: three quick blinks. */
+@keyframes flash {
+  0%, 40%, 80% { background-color: color-mix(in oklab, var(--accent) 70%, transparent); }
+  20%, 60%, 100% { background-color: color-mix(in oklab, var(--accent) 40%, transparent); }
+}
+.flash {
+  animation: flash 1.2s steps(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .flash { animation: none; }
+}
+

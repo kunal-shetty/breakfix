@@ -2,7 +2,7 @@
 
 A pixel-art chatbot on **Groq** with two modes, in light or dark.
 
-Watch the demo: [`demo/docket-demo.mp4`](demo/docket-demo.mp4). It was recorded with Playwright by `demo/record.mjs`, using `demo/remote-work-policy.pdf` as the sample document.
+Watch the demo: [`public/docket-demo.mp4`](public/docket-demo.mp4) (also shown on the landing page). It was recorded with Playwright by `demo/record.mjs`, using `demo/remote-work-policy.pdf` as the sample document.
 
 ## Ask a document
 
@@ -12,6 +12,20 @@ Upload a **PDF, DOCX, TXT or Markdown** file and ask questions. Answers come **s
 - every answer must include word-for-word quotes, and the server checks each quote against the document. Answers with no matching quote are replaced with "I couldn't find the answer to that in the document."
 - long documents are split into chunks and the most relevant ones (BM25 keyword search) are sent, up to `DOC_CONTEXT_CHARS`
 - the document stays in your browser with the chat (localStorage); scanned image-only PDFs aren't supported
+
+- the document opens beside the chat, and each answer scrolls it to the page the quote came from and highlights it
+
+### Prompt-injection protection
+
+- documents, questions, code and notes are untrusted data, wrapped in random per-request markers the text can't forge
+- hidden characters used to smuggle instructions (zero-width, direction overrides, Unicode tag characters) are stripped
+- questions that try to override the assistant ("ignore previous instructions", "reveal your prompt", …) never reach the model
+- only earlier *questions* are sent as history, so forged earlier answers can't steer the model
+- a secret canary in the system prompt catches leaks, and answers with links that aren't in the document are dropped
+
+### Two Groq keys
+
+Set `GROQ_API_KEY_2` as well and it's used automatically when the first key is rate limited, rejected or Groq errors. Users only ever see a generic "busy, try again" message.
 
 ## Fix code
 
