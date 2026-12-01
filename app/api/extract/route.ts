@@ -57,7 +57,14 @@ export async function POST(request: Request) {
   }
 
   // Strip hidden characters (zero-width, direction overrides, tag characters) used to smuggle instructions.
-  text = sanitize(text).replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  text = sanitize(text).replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n");
+  if (form.get("as") === "code") {
+    // Code pasted into Word is one paragraph per line, and the Word reader puts a blank line between
+    // paragraphs. Undo that, keeping real blank lines (empty paragraphs) and the code's indentation.
+    text = (file.name.toLowerCase().endsWith(".docx") ? text.replace(/\n\n/g, "\n") : text).replace(/^\n+|\s+$/g, "");
+  } else {
+    text = text.replace(/\n{3,}/g, "\n\n").trim();
+  }
   if (!text) {
     return Response.json(
       { error: "No text found in this file. Scanned PDFs (images only) are not supported." },

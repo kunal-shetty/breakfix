@@ -5,16 +5,11 @@ import { DOC_ACCEPT } from "../DocComposer";
 import { LANGUAGES } from "../Composer";
 import { ArrowUpIcon, ChevronDownIcon, FileTextIcon, MessageIcon, PaperclipIcon } from "../icons";
 import type { ChatState } from "@/lib/useChatState";
+import { CODE_FILE_ACCEPT, loadCodeFile } from "@/lib/codeFile";
 
 // Inputs use 16px text: anything smaller makes iOS Safari zoom the page on focus.
 // Every control is at least 44x44. Sending is a button, never Enter, since the
 // on-screen keyboard's return key is for new lines.
-
-const EXT_TO_LANG: Record<string, string> = {
-  py: "python", js: "javascript", jsx: "javascript", ts: "typescript", tsx: "typescript", java: "java",
-  c: "c", h: "c", cpp: "cpp", cc: "cpp", hpp: "cpp", cs: "csharp", go: "go", rs: "rust", php: "php",
-  rb: "ruby", sql: "sql",
-};
 
 function SendButton({ disabled, loading, onClick, label }: { disabled: boolean; loading: boolean; onClick: () => void; label: string }) {
   return (
@@ -34,6 +29,23 @@ function SendButton({ disabled, loading, onClick, label }: { disabled: boolean; 
 export default function MobileComposer({ chat }: { chat: ChatState }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [showContext, setShowContext] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
+
+  // Code files are read here; Word documents go through the server for their text.
+  async function onCodeFile(file: File) {
+    setReading(true);
+    setFileError(null);
+    try {
+      const { code, language } = await loadCodeFile(file);
+      chat.setCode(code);
+      if (language) chat.setLanguage(language);
+    } catch (err) {
+      setFileError((err as Error).message);
+    } finally {
+      setReading(false);
+    }
+  }
 
   if (chat.mode === "doc") {
     if (!chat.document) {
@@ -85,9 +97,14 @@ export default function MobileComposer({ chat }: { chat: ChatState }) {
   }
 
   // fix mode
-  const canSend = chat.code.trim().length > 0 && !chat.loading;
+  const canSend = chat.code.trim().length > 0 && !chat.loading && !reading;
   return (
     <div className="space-y-2">
+      {fileError && (
+        <p role="alert" className="border border-bad/50 bg-bad/10 px-3 py-2 text-[15px] text-bad">
+          {fileError}
+        </p>
+      )}
       {showContext && (
         <>
           <label className="sr-only" htmlFor="m-context">What should the code do, or the error you got</label>
@@ -106,7 +123,7 @@ export default function MobileComposer({ chat }: { chat: ChatState }) {
         data-tour="m-code"
         value={chat.code}
         onChange={(e) => chat.setCode(e.target.value)}
-        placeholder="Paste your broken code…"
+        placeholder={reading ? "Reading file…" : "Paste your broken code…"}
         rows={3}
         spellCheck={false}
         autoCapitalize="off"
@@ -147,8 +164,9 @@ export default function MobileComposer({ chat }: { chat: ChatState }) {
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          aria-label="Load code from a file"
-          className="flex h-11 w-11 items-center justify-center border border-line text-quiet active:bg-ink/10"
+          aria-label="Load code from a file or Word document"
+          disabled={reading}
+          className="flex h-11 w-11 items-center justify-center border border-line text-quiet active:bg-ink/10 disabled:opacity-40"
         >
           <PaperclipIcon width={18} height={18} />
         </button>
@@ -156,14 +174,10 @@ export default function MobileComposer({ chat }: { chat: ChatState }) {
           ref={fileRef}
           type="file"
           hidden
-          accept=".py,.js,.jsx,.ts,.tsx,.java,.c,.h,.cpp,.cc,.hpp,.cs,.go,.rs,.php,.rb,.sql,.txt"
+          accept={CODE_FILE_ACCEPT}
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) {
-              const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
-              if (EXT_TO_LANG[ext]) chat.setLanguage(EXT_TO_LANG[ext]);
-              f.text().then(chat.setCode);
-            }
+            if (f) onCodeFile(f);
             e.target.value = "";
           }}
         />

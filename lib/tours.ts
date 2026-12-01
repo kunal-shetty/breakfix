@@ -18,7 +18,7 @@ export const DESKTOP_CHAT_TOUR: TourStep[] = [
   { target: "composer", title: "Paste your code", body: "Paste the broken code here, or drop a code file onto the box." },
   { target: "lang", title: "Language", body: "Leave it on auto-detect, or pick the language if the guess is wrong." },
   { target: "context", title: "Add context", body: "Say what the code should do, or paste the error message you got. It helps find the real bug." },
-  { target: "attach", title: "Load a file", body: "Open a code file from your computer instead of pasting." },
+  { target: "attach", title: "Load a file", body: "Open a code file or a Word (.docx) document instead of pasting." },
   { target: "send", title: "Fix it", body: "Send the code. Ctrl + Enter works too. You get every issue explained and the complete fixed code." },
   { target: "examples", title: "Try an example", body: "Not sure what to paste? These load a buggy snippet so you can see what Docket does." },
   {

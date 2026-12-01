@@ -1,17 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { CODE_FILE_ACCEPT, loadCodeFile } from "@/lib/codeFile";
 import { ArrowUpIcon, ChevronDownIcon, MessageIcon, PaperclipIcon } from "./icons";
 
 export const LANGUAGES = [
   "auto", "python", "javascript", "typescript", "java", "c", "cpp", "csharp", "go", "rust", "php", "ruby", "sql",
 ];
-
-const EXT_TO_LANG: Record<string, string> = {
-  py: "python", js: "javascript", jsx: "javascript", ts: "typescript", tsx: "typescript", java: "java",
-  c: "c", h: "c", cpp: "cpp", cc: "cpp", hpp: "cpp", cs: "csharp", go: "go", rs: "rust", php: "php",
-  rb: "ruby", sql: "sql",
-};
 
 interface Props {
   code: string;
@@ -49,12 +44,23 @@ export default function Composer({
 }: Props) {
   const [showContext, setShowContext] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const canSend = code.trim().length > 0 && !loading;
+  const [reading, setReading] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const canSend = code.trim().length > 0 && !loading && !reading;
 
-  function onFile(file: File) {
-    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-    if (EXT_TO_LANG[ext]) setLanguage(EXT_TO_LANG[ext]);
-    file.text().then(setCode);
+  // Code files are read here; Word documents go through the server for their text.
+  async function onFile(file: File) {
+    setReading(true);
+    setFileError(null);
+    try {
+      const { code: text, language: lang } = await loadCodeFile(file);
+      setCode(text);
+      if (lang) setLanguage(lang);
+    } catch (err) {
+      setFileError((err as Error).message);
+    } finally {
+      setReading(false);
+    }
   }
 
   return (
@@ -86,11 +92,17 @@ export default function Composer({
               onFile(f);
             }
           }}
-          placeholder="Paste your broken code here…"
+          placeholder={reading ? "Reading file…" : "Paste your broken code here, or drop a code file or Word document…"}
           spellCheck={false}
           rows={compact ? 4 : 6}
           className="max-h-[40vh] w-full resize-none bg-transparent px-1 py-1 font-mono text-[13px] leading-6 text-ink placeholder:font-sans placeholder:text-[15px] placeholder:text-dim focus:outline-none"
         />
+
+        {fileError && (
+          <p role="alert" className="mb-2 border border-bad/50 bg-bad/10 px-3 py-2 text-sm text-bad">
+            {fileError}
+          </p>
+        )}
 
         {showContext && (
           <input
@@ -129,14 +141,21 @@ export default function Composer({
           >
             <MessageIcon width={13} height={13} /> context
           </button>
-          <button type="button" data-tour="attach" onClick={() => fileRef.current?.click()} className="chip flex items-center gap-1.5">
-            <PaperclipIcon width={13} height={13} /> file
+          <button
+            type="button"
+            data-tour="attach"
+            onClick={() => fileRef.current?.click()}
+            disabled={reading}
+            title="Load code from a file or a Word (.docx) document"
+            className="chip flex items-center gap-1.5"
+          >
+            <PaperclipIcon width={13} height={13} /> {reading ? "reading…" : "file"}
           </button>
           <input
             ref={fileRef}
             type="file"
             hidden
-            accept=".py,.js,.jsx,.ts,.tsx,.java,.c,.h,.cpp,.cc,.hpp,.cs,.go,.rs,.php,.rb,.sql,.txt"
+            accept={CODE_FILE_ACCEPT}
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) onFile(f);
