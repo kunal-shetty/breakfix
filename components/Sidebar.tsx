@@ -36,11 +36,11 @@ export default function Sidebar({ sessions, activeId, onSelect, onNew, onDelete,
         </button>
       </div>
 
-      <button onClick={onNew} className="chip chip-primary chrome flex items-center justify-center gap-2 py-2.5">
+      <button onClick={onNew} data-tour="new-chat" className="chip chip-primary chrome flex items-center justify-center gap-2 py-2.5">
         <PlusIcon width={14} height={14} /> new chat
       </button>
 
-      <label className="chrome mt-4 flex items-center gap-2 border border-line px-3 py-2 text-quiet focus-within:border-quiet">
+      <label data-tour="search" className="chrome mt-4 flex items-center gap-2 border border-line px-3 py-2 text-quiet focus-within:border-quiet">
         <SearchIcon width={13} height={13} className="shrink-0" />
         <input
           value={query}

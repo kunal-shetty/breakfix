@@ -45,6 +45,7 @@ export default function DocComposer({
     return (
       <button
         type="button"
+        data-tour="doc-drop"
         onClick={() => fileRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault();
