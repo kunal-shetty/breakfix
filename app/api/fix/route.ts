@@ -1,5 +1,6 @@
 import { GroqError, groqJson, hasGroqKey } from "@/lib/groq";
 import { leaksCanary, makeCanary, makeFences, sanitize } from "@/lib/guard";
+import { rateLimit } from "@/lib/rateLimit";
 import type { CodeIssue, FixRequest, FixResult, Severity } from "@/lib/types";
 
 const MAX_CODE_CHARS = 20_000;
@@ -87,6 +88,8 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
+  const limited = await rateLimit(request, "fix");
+  if (limited) return limited;
 
   let body: FixRequest;
   try {

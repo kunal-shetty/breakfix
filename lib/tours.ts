@@ -29,9 +29,15 @@ export const DESKTOP_CHAT_TOUR: TourStep[] = forFeatures([
   {
     target: "doc-drop",
     title: "Ask a document",
-    body: "In document mode, drop a PDF, Word, Markdown or text file here, or click to choose one.",
+    body: "In document mode, drop a PDF, Word, Markdown or text file here, or a photo of a page. Scanned PDFs are read with OCR.",
     action: "mode:doc",
   },
+  { target: "doc-url", title: "Or import a link", body: "Paste a link to a web page or an online PDF to ask about it." },
+  { target: "doc-add", title: "Add more documents", body: "Up to five per chat. Ask across all of them, or ask Docket to compare them." },
+  { target: "answer-lang", title: "Answer language", body: "Get answers in Hindi, Marathi or another language. Quotes stay exactly as the document says." },
+  { target: "mic", title: "Ask by voice", body: "Tap, speak your question, tap again. It is typed out for you to check before asking." },
+  { target: "doc-overview", title: "Start here", body: "A short summary and questions the document can answer. Click one to ask it." },
+  { target: "study", title: "Study it", body: "Turn the document into flashcards, a quiz or a key-facts table. Every item links to its source." },
   {
     target: "doc-toggle",
     title: "Show the document",
@@ -66,9 +72,13 @@ export const MOBILE_CHAT_TOUR: TourStep[] = forFeatures([
   {
     target: "m-upload",
     title: "Ask a document",
-    body: "In document mode, tap here to choose a PDF, Word, Markdown or text file.",
+    body: "In document mode, tap here to choose a PDF, Word, Markdown or text file. Scanned PDFs work too.",
     action: "mode:doc",
   },
+  { target: "m-camera", title: "Snap a page", body: "Take a photo of a printed page and ask about it." },
+  { target: "m-more", title: "More documents", body: "Add more files or a link, and pick the language answers are written in." },
+  { target: "m-question", title: "Ask, or talk", body: "Type a question, or tap the mic and say it." },
+  { target: "m-study", title: "Study it", body: "Flashcards, a quiz or key facts from your document." },
   {
     target: "m-view-doc",
     title: "See the source",

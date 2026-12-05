@@ -57,6 +57,27 @@ export function chunkDocument(text: string, chunkSize = 1500, overlap = 200): Ch
 }
 
 /**
+ * An even spread of the document up to `budget` characters, for tasks about the whole document
+ * (summaries, study sets) rather than one question. Returned in document order.
+ */
+export function sampleDocument(document: string, budget: number): string {
+  if (document.length <= budget) return document;
+  const chunks = chunkDocument(document);
+  const avg = chunks.reduce((n, c) => n + c.text.length, 0) / chunks.length;
+  const take = Math.max(1, Math.floor(budget / (avg + 20)));
+  const step = chunks.length / take;
+  const picked: Chunk[] = [];
+  let used = 0;
+  for (let i = 0; i < take; i++) {
+    const c = chunks[Math.floor(i * step)];
+    if (used + c.text.length > budget) break;
+    picked.push(c);
+    used += c.text.length + 20;
+  }
+  return picked.map((c) => `[excerpt ${c.index + 1}]\n${c.text}`).join("\n\n");
+}
+
+/**
  * Pick the parts of the document most relevant to the query (BM25), up to `budget` characters,
  * returned in document order. If the whole document fits, it is returned as-is.
  */

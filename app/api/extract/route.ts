@@ -1,35 +1,12 @@
 import { sanitize } from "@/lib/guard";
-import type { ExtractResult } from "@/lib/types";
-
-const MAX_FILE_BYTES = 15 * 1024 * 1024;
-// Documents are kept in the browser's localStorage with the chat, so cap the extracted text.
-const MAX_TEXT_CHARS = 400_000;
-
-async function extract(file: File): Promise<string> {
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  const buf = new Uint8Array(await file.arrayBuffer());
-
-  if (ext === "pdf" || file.type === "application/pdf") {
-    const { extractText, getDocumentProxy } = await import("unpdf");
-    const pdf = await getDocumentProxy(buf);
-    const { text } = await extractText(pdf, { mergePages: false });
-    return text.map((t, i) => `[page ${i + 1}]\n${t.trim()}`).join("\n\n");
-  }
-
-  if (ext === "docx") {
-    const mammoth = await import("mammoth");
-    const { value } = await mammoth.extractRawText({ buffer: Buffer.from(buf) });
-    return value;
-  }
-
-  if (ext === "txt" || ext === "md" || ext === "markdown" || file.type.startsWith("text/")) {
-    return new TextDecoder("utf-8").decode(buf);
-  }
-
-  throw new Error("Unsupported file type. Use .txt, .md, .pdf or .docx.");
-}
+import { cleanDocText, extractFile, MAX_FILE_BYTES, MAX_TEXT_CHARS, ScannedPdfError, UnsupportedFileError } from "@/lib/extract";
+import { rateLimit } from "@/lib/rateLimit";
+import type { ExtractResult, ScannedPdfResponse } from "@/lib/types";
 
 export async function POST(request: Request) {
+  const limited = await rateLimit(request, "extract");
+  if (limited) return limited;
+
   let form: FormData;
   try {
     form = await request.formData();
@@ -47,34 +24,33 @@ export async function POST(request: Request) {
 
   let text: string;
   try {
-    text = await extract(file);
+    text = await extractFile(new Uint8Array(await file.arrayBuffer()), file.name, file.type);
   } catch (err) {
+    if (err instanceof ScannedPdfError) {
+      // The browser reads scanned pages itself (renders them and sends each to /api/ocr).
+      const body: ScannedPdfResponse = { error: "This PDF is scanned, so its pages need to be read with OCR.", scanned: true, pages: err.pageCount };
+      return Response.json(body, { status: 422 });
+    }
     const msg = (err as Error).message;
-    return Response.json(
-      { error: msg.startsWith("Unsupported") ? msg : `Could not read this file: ${msg}` },
-      { status: 422 },
-    );
+    return Response.json({ error: err instanceof UnsupportedFileError ? msg : `Could not read this file: ${msg}` }, { status: 422 });
   }
 
-  // Strip hidden characters (zero-width, direction overrides, tag characters) used to smuggle instructions.
-  text = sanitize(text).replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n");
   if (form.get("as") === "code") {
     // Code pasted into Word is one paragraph per line, and the Word reader puts a blank line between
     // paragraphs. Undo that, keeping real blank lines (empty paragraphs) and the code's indentation.
+    text = sanitize(text).replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n");
     text = (file.name.toLowerCase().endsWith(".docx") ? text.replace(/\n\n/g, "\n") : text).replace(/^\n+|\s+$/g, "");
-  } else {
-    text = text.replace(/\n{3,}/g, "\n\n").trim();
-  }
-  if (!text) {
-    return Response.json(
-      { error: "No text found in this file. Scanned PDFs (images only) are not supported." },
-      { status: 422 },
-    );
+    const truncated = text.length > MAX_TEXT_CHARS;
+    if (truncated) text = text.slice(0, MAX_TEXT_CHARS);
+    const result: ExtractResult = { name: file.name, text, chars: text.length, truncated };
+    return Response.json(result);
   }
 
-  const truncated = text.length > MAX_TEXT_CHARS;
-  if (truncated) text = text.slice(0, MAX_TEXT_CHARS);
-
-  const result: ExtractResult = { name: file.name, text, chars: text.length, truncated };
+  // Strip hidden characters (zero-width, direction overrides, tag characters) used to smuggle instructions.
+  const cleaned = cleanDocText(text);
+  if (!cleaned.text) {
+    return Response.json({ error: "No text found in this file." }, { status: 422 });
+  }
+  const result: ExtractResult = { name: file.name, text: cleaned.text, chars: cleaned.text.length, truncated: cleaned.truncated };
   return Response.json(result);
 }
